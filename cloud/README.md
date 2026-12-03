@@ -8,4 +8,4 @@ This folder holds the control website, built with React, TypeScript, Vite, and T
 
 ## infrastructure
 
-This folder holds the Cognito user pool and the settings for the media relay. `backend/` trusts tokens from that pool, and `frontend/` sends logins there. The relay forwards video after `backend/` has issued a ticket. `example/` shows the website and the API, which are the two programs that use these settings.
+This folder holds the AWS resources for the control site, kept separate from matthewthomasbeck.com. `frontend.tf` is Amplify Hosting. Amplify serves the built website at an `amplifyapp.com` address over HTTPS, and the personal site opens that address from a button. The control site has no domain name of its own. `cognito.tf` is a user pool used only by this site, so accounts on the personal site stay outside it. `backend.tf` is one EC2 instance with an Elastic IP, fronted by CloudFront so the API has HTTPS. The Amplify page calls that HTTPS address. One instance covers the owner and a recruiter. `example/infrastructure/` shows these empty files. `.env.example` lists the value names, and the real addresses and passwords stay in `.env`, which git ignores.
