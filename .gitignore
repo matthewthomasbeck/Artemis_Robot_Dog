@@ -5,3 +5,10 @@
 .env
 .env.*
 !.env.example
+
+# terraform state and local values
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
