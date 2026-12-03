@@ -8,15 +8,15 @@ This folder holds the electrical record of the dog. `components/` is one note pe
 
 ## embedded
 
-This folder holds the software on the robot. `onboard/` is the ROS 2 software on the Raspberry Pi 4B. It reads the thermal and infrared cameras, runs the gait adjustment model on the Intel NCS2, and commands the twelve EDULITE05 actuators over USB-to-CAN. `firmware/` is the Pico, which packs the LiDAR, the pressure sensors, and the IMU into one uniform packet per round. `onboard/` loads the stair policy from `simulation/policy/` and speaks the same topics that `simulation/ros2/` uses. Camera frames and desktop-model results pass through `bridge/`.
+This folder holds the software on the robot. `onboard/` is the ROS 2 software on the Raspberry Pi 4B. It reads the thermal and infrared cameras, runs the gait adjustment model on the Intel NCS2, and commands the twelve EDULITE05 actuators over USB-to-CAN. `firmware/` is the Pico, which packs the LiDAR, the pressure sensors, and the IMU into one uniform packet per round. `onboard/` loads the stair policy from `simulation/policy/` and speaks the same topics that `simulation/ros2/` uses. Camera frames and desktop-model results pass through `gateway/`.
 
-## bridge
+## gateway
 
 This folder holds the router Pi. `network/` is the WiFi the robot and the desktop join. `stream/` carries camera frames from `embedded/` to `inference/` when a model runs on the desktop, and carries those results back. The gait adjustment model stays in `embedded/`. `stream/` also sends one regular frame up to `cloud/backend/` and passes a person's commands back down to `embedded/`.
 
 ## inference
 
-This folder is where model(s) can optionally run on the desktop. Frames arrive from `embedded/` through `bridge/`, and results return the same way. That exchange stays on the bridge Pi's network. The gait adjustment model stays in `embedded/`. The layout inside this folder is not set yet.
+This folder is where model(s) can optionally run on the desktop. Frames arrive from `embedded/` through `gateway/`, and results return the same way. That exchange stays on the gateway Pi's network. The gait adjustment model stays in `embedded/`. The layout inside this folder is not set yet.
 
 ## simulation
 
@@ -24,7 +24,7 @@ This folder trains the stair-climbing policy in Isaac Lab. `robot/` is the USD g
 
 ## cloud
 
-This folder holds the public control site, separate from matthewthomasbeck.com. `frontend/` is the React website on Amplify. `backend/` is the small EC2 API that checks Cognito logins, shows the one regular frame from `bridge/`, and passes commands back to `bridge/`. `infrastructure/` describes that Amplify app, this site's own user pool, and the small EC2 instance. Desktop inference streams stay on `bridge/` and do not pass through the EC2 instance.
+This folder holds the public control site, separate from matthewthomasbeck.com. `frontend/` is the React website on Amplify. `backend/` is the small EC2 API that checks Cognito logins, shows the one regular frame from `gateway/`, and passes commands back to `gateway/`. `infrastructure/` describes that Amplify app, this site's own user pool, and the small EC2 instance. Desktop inference streams stay on `gateway/` and do not pass through the EC2 instance.
 
 ## media
 
@@ -32,4 +32,4 @@ This folder holds pictures, diagrams, and videos of the dog. It is a record of t
 
 ## relationships
 
-`mechanical/description/` and `electrical/components/` supply the body and the actuator numbers that `simulation/` trains on. `embedded/firmware/` supplies the sensor packet that training observes. The trained policy loads onto `embedded/onboard/`, and `simulation/ros2/` checks that Isaac Sim and the Pi present one graph. On the real network, `bridge/` connects `embedded/` and `inference/` for any model that runs on the desktop, while the gait adjustment model stays on the robot. A person watches one regular frame that travels from `embedded/` through `bridge/` to `cloud/backend/` to `cloud/frontend/`. A command travels back from `cloud/frontend/` to `cloud/backend/` to `bridge/` to `embedded/`.
+`mechanical/description/` and `electrical/components/` supply the body and the actuator numbers that `simulation/` trains on. `embedded/firmware/` supplies the sensor packet that training observes. The trained policy loads onto `embedded/onboard/`, and `simulation/ros2/` checks that Isaac Sim and the Pi present one graph. On the real network, `gateway/` connects `embedded/` and `inference/` for any model that runs on the desktop, while the gait adjustment model stays on the robot. A person watches one regular frame that travels from `embedded/` through `gateway/` to `cloud/backend/` to `cloud/frontend/`. A command travels back from `cloud/frontend/` to `cloud/backend/` to `gateway/` to `embedded/`.
