@@ -1,6 +1,6 @@
 ## backend
 
-This folder holds the PHP API, written with Laravel, on a small EC2 instance. It checks each Cognito token, stores which account owns which dog, and accepts the regular camera frame that `bridge/` sends up for a person to watch. Drive commands from `frontend/` pass through here on their way to `bridge/`. The streams the desktop uses for inference stay on the bridge Pi, which is sized for several of them at once. `example/backend/` shows the empty layout: `routes/api.php` for account calls, `routes/channels.php` for commands passed to the bridge, `app/Http/Middleware/CheckCognitoToken.php` for the login check, `app/Http/Controllers/PreviewController.php` for the frame from the bridge, and `app/Http/Controllers/SessionTicketController.php` for permission to watch that frame.
+This folder holds the PHP API, written with Laravel, on a small EC2 instance. It checks each Cognito token, stores which account owns which dog, and accepts the regular camera frame that `bridge/` sends up for a person to watch. Drive commands from `frontend/` pass through here on their way to `bridge/`. Model(s) can optionally run on the desktop, and those streams stay on the bridge Pi, which is sized for several of them at once. The gait adjustment model runs on a TPU in `embedded/`. `example/backend/` shows the empty layout: `routes/api.php` for account calls, `routes/channels.php` for commands passed to the bridge, `app/Http/Middleware/CheckCognitoToken.php` for the login check, `app/Http/Controllers/PreviewController.php` for the frame from the bridge, and `app/Http/Controllers/SessionTicketController.php` for permission to watch that frame.
 
 ## frontend
 
@@ -12,4 +12,4 @@ This folder holds the AWS resources for the control site, kept separate from mat
 
 ## relationships
 
-`cloud/backend/` receives one regular frame from `bridge/` and `cloud/frontend/` shows it, so a person can see what `embedded/` sees. A command travels from `cloud/frontend/` to `cloud/backend/` to `bridge/` to `embedded/`. Frames and results between `embedded/` and `inference/` travel through `bridge/` and stay off this EC2 instance. `cloud/infrastructure/` is the small EC2 instance, the Amplify site, and this site's own Cognito pool.
+`cloud/backend/` receives one regular frame from `bridge/` and `cloud/frontend/` shows it, so a person can see what `embedded/` sees. A command travels from `cloud/frontend/` to `cloud/backend/` to `bridge/` to `embedded/`. When model(s) run on the desktop, their frames and results travel through `bridge/` and stay off this EC2 instance. The gait adjustment model runs on a TPU in `embedded/`. `cloud/infrastructure/` is the small EC2 instance, the Amplify site, and this site's own Cognito pool.
