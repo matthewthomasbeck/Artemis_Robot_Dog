@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<!-- Layout example. artemis.urdf is the dog. This file shows a parent link made from two parts and a child link made from one part. -->
+<robot name="example">
+  <link name="example_parent">
+    <visual>
+      <geometry>
+        <mesh filename="../meshes/visual/example_parent.stl"/>
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="../meshes/collision/example_parent.stl"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="1.0"/>
+      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+    </inertial>
+  </link>
+
+  <link name="example_child">
+    <visual>
+      <geometry>
+        <mesh filename="../meshes/visual/example_child.stl"/>
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="../meshes/collision/example_child.stl"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="1.0"/>
+      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+    </inertial>
+  </link>
+
+  <joint name="example_parent_to_example_child" type="revolute">
+    <parent link="example_parent"/>
+    <child link="example_child"/>
+    <origin xyz="0 0 0.1" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="0" upper="1" effort="1" velocity="1"/>
+  </joint>
+</robot>
