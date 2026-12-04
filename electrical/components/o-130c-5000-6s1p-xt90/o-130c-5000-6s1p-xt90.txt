@@ -2,7 +2,7 @@ name: O-130C-5000-6S1P-XT90-2P
 manufacturer: Ovonic
 part number: O-130C-5000-6S1P-XT90-2P
 datasheet:
-weight: 691±2 g
+weight: 691 g, ±2 g
 
 supply:
   operating:           22.2 V nominal, 25.2 V at 4.2 V per cell

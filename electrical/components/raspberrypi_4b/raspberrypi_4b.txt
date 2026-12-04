@@ -2,7 +2,7 @@ name: raspberrypi_4b
 manufacturer: Raspberry Pi Ltd
 part number: Raspberry Pi 4 Model B
 datasheet: raspberry-pi-4-model-b-datasheet.pdf
-weight: 46 g
+weight: 49 g
 
 supply:
   operating:           5 V

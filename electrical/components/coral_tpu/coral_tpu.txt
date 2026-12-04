@@ -2,7 +2,7 @@ name: coral_tpu
 manufacturer: Google
 part number: G950-06809-01
 datasheet: coral-usb-accelerator.pdf
-weight: 20 g module, 34 g with the supplied cable
+weight: 19 g module, 34 g with the supplied cable
 
 supply:
   operating:           5 V from USB
