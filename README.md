@@ -4,7 +4,7 @@ This folder holds the body of the dog. `cad/parts/` is one editable model per pa
 
 ## electrical
 
-This folder holds the electrical record of the dog. `components/` is one note per device, `schematics/` wires those devices together, and `spice/` simulates only the circuits that need a check. The EDULITE05 limits and delay in those notes are what `simulation/actuators/` trains against. The same devices are what `embedded/` drives and reads.
+This folder holds the electrical record of the dog. `components/` is one folder per device, `schematics/` wires those devices together, and `spice/` simulates only the circuits that need a check. The EDULITE05 limits and delay in those notes are what `simulation/actuators/` trains against. The same devices are what `embedded/` drives and reads.
 
 ## embedded
 
