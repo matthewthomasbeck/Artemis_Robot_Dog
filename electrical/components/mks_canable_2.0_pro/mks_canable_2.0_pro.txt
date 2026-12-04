@@ -2,7 +2,7 @@ name: mks_canable_2.0_pro
 manufacturer: Makerbase
 part number: MKS CANable 2.0 Pro
 datasheet: mks-canable-v2-manual.pdf
-weight: not stated
+weight: 5 g
 
 supply:
   operating:           3.3 V to 5 V from USB, used at 5 V

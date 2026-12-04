@@ -2,7 +2,7 @@ name: mlx90640
 manufacturer: Melexis
 part number: MLX90640ESF-BAA-000-TU
 datasheet: mlx90640.pdf
-weight: not stated
+weight: 3 g
 
 supply:
   operating:           3.0 V to 3.6 V, used at 3.3 V
@@ -16,9 +16,9 @@ field of view:           110° × 75°
 address:                 0x33
 
 pins in use:
-  1  SDA   logic, 3.3 V
-  2  VDD   power, 3.3 V
-  3  GND   ground
-  4  SCL   logic, 3.3 V
+  1  SDA   logic, 3.3 V, Pico GP14 pin 19, I2C1 at 400 kHz
+  2  VDD   power, 3.3 V, Pico pin 36
+  3  GND   ground, Pico pin 18
+  4  SCL   logic, 3.3 V, Pico GP15 pin 20, I2C1 at 400 kHz
 
-connector: TO-39, four leads. I2C pull-ups to 3.3 V.
+connector: TO-39, four leads. I2C pull-ups to 3.3 V. Refresh is 8 Hz. The camera is on its own bus, not on the IMU and ADS1115 bus.

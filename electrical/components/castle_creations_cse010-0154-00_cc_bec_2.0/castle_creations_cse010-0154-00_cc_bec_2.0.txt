@@ -2,7 +2,7 @@ name: castle_creations_cse010-0154-00_cc_bec_2.0
 manufacturer: Castle Creations
 part number: 010-0154-00
 datasheet: cc-bec-2.0-instructions.pdf
-weight: 21 g, with the full-length wires
+weight: 23 g, with the full-length wires
 
 supply:
   operating:           6 V to 58.8 V

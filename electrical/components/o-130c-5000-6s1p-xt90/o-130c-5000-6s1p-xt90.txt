@@ -2,7 +2,7 @@ name: O-130C-5000-6S1P-XT90-2P
 manufacturer: Ovonic
 part number: O-130C-5000-6S1P-XT90-2P
 datasheet:
-weight: 689 g
+weight: 691±2 g
 
 supply:
   operating:           22.2 V nominal, 25.2 V at 4.2 V per cell
@@ -27,4 +27,4 @@ pins in use:
   balance 6     cell 5
   balance 7     cell 6, pack positive
 
-connector: XT90 discharge. JST-XHR 7-pin charge plug. The Amazon model is a box of two packs. This note is one pack. Ovonic does not publish a separate datasheet for it.
+connector: XT90 discharge. JST-XHR 7-pin charge plug. Ovonic does not publish a separate datasheet for it.

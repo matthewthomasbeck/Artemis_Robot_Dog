@@ -2,7 +2,7 @@ name: ov5647
 manufacturer: Arducam
 part number: B0033
 datasheet: ov5647-camera-module.pdf
-weight: 18 g, listed product weight
+weight: 23 g, listed product weight
 
 supply:
   operating:           3.3 V

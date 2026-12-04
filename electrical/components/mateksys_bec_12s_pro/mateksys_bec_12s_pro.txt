@@ -2,7 +2,7 @@ name: mateksys_bec_12s_pro
 manufacturer: Matek Systems
 part number: BEC12S-PRO
 datasheet: https://www.mateksys.com/?portfolio=bec12s-pro
-weight: 5 g
+weight: 6 g
 
 supply:
   operating:           9 V to 55 V

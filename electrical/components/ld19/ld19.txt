@@ -2,7 +2,7 @@ name: ld19
 manufacturer: LDROBOT
 part number: LD19
 datasheet: ld19.pdf
-weight: 47 g, without the cable
+weight: 45 g, without the cable
 
 supply:
   operating:           4.5 V to 5.5 V, used at 5 V
@@ -15,9 +15,9 @@ current:
 interface:               UART 230400 baud, 8 data bits, no parity, 1 stop bit, transmit only
 
 pins in use:
-  1  Tx    logic, 3.3 V, lidar output
-  2  PWM   logic, 3.3 V, tied to GND for the internal 10 Hz scan
-  3  GND   ground
-  4  P5V   power, 5 V
+  1  Tx    logic, 3.3 V, Pico GP1 pin 2, UART0 RX
+  2  PWM   logic, tied to GND, internal 10 Hz scan
+  3  GND   ground, Pico ground
+  4  P5V   power, 5 V, Pico VBUS pin 40
 
-connector: ZH1.5 4-pin, 1.5 mm pitch
+connector: ZH1.5 4-pin, 1.5 mm pitch. The Pico receives only.
