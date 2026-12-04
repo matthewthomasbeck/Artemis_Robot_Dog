@@ -1,0 +1,30 @@
+name: edulite05
+manufacturer: RobStride
+part number: EduLite 05
+datasheet: el05-user-manual.pdf
+weight: 242 g, ±3 g
+
+supply:
+  operating:           15 V to 60 V, rated 48 V
+  absolute maximum:    60 V
+
+current:
+  typical:             0.14 A rms phase, no load, at 48 V
+  maximum:             11 A peak phase
+
+torque limit:            6 N·m peak, 1.8 N·m rated at 100 rpm
+speed limit:             430 rpm no load, ±10%
+encoder resolution:      14 bit, single turn
+command delay:           not stated
+reduction:               9:1
+standby:                 18 mA
+can:                     1 Mbit/s, CAN 2.0 extended frame
+status period:           10 ms default
+
+pins in use:
+  1  +      power
+  2  -      ground
+  3  CAN_L  can
+  4  CAN_H  can
+
+connector: board XT30PB(2+2)-M.G.B, wire XT30(2+2)-F.G.B, both Amass

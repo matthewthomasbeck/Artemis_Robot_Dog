@@ -1,0 +1,26 @@
+name: raspberrypi_4b
+manufacturer: Raspberry Pi Ltd
+part number: Raspberry Pi 4 Model B
+datasheet: raspberry-pi-4-model-b-datasheet.pdf
+weight: 49 g
+
+supply:
+  operating:           5 V
+  absolute maximum:    6.0 V on the 5 V input
+
+current:
+  typical:             600 mA at 5 V, bare board, active
+  maximum:             1.25 A at 5 V, bare board under stress
+
+usb budget:              1.1 A total across the four USB-A sockets
+supply rating:           3 A at 5 V, or 2.5 A if USB devices stay under 500 mA
+logic:                   3.3 V GPIO
+
+pins in use:
+  USB-C VBUS    power, 5 V
+  USB-C GND     ground
+  header 1      3V3, power
+  header 2      5V, power
+  header 6      GND, ground
+
+connector: USB-C power. 40-pin header. CSI, 15-pin 1.0 mm FFC. Two USB 3.0 type A and two USB 2.0 type A. GPIO use is not assigned.

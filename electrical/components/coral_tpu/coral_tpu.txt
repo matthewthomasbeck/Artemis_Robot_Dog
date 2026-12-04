@@ -1,0 +1,23 @@
+name: coral_tpu
+manufacturer: Google
+part number: G950-06809-01
+datasheet: coral-usb-accelerator.pdf
+weight: 19 g module, 34 g with the supplied cable
+
+supply:
+  operating:           5 V from USB
+  absolute maximum:    not stated
+
+current:
+  typical:             500 mA at 5 V, the minimum the host cable must supply
+  maximum:             900 mA at 5 V, maximum clock
+
+pins in use:
+  VBUS   power, 5 V
+  GND    ground
+  D+     usb
+  D-     usb
+  SSTX   usb
+  SSRX   usb
+
+connector: USB-C socket on the module. Supplied cable is USB-C to USB-A, 300 mm. G950-01456-01 is the earlier part number for the same module.

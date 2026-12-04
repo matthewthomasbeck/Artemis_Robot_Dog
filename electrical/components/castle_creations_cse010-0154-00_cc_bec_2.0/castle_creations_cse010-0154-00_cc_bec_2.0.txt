@@ -1,0 +1,28 @@
+name: castle_creations_cse010-0154-00_cc_bec_2.0
+manufacturer: Castle Creations
+part number: 010-0154-00
+datasheet: cc-bec-2.0-instructions.pdf
+weight: 23 g, with the full-length wires
+
+supply:
+  operating:           6 V to 58.8 V
+  absolute maximum:    58.8 V
+
+current:
+  typical:             9 A continuous at the factory 5.25 V output
+  maximum:             14 A peak at 5.25 V from an 8S to 14S input
+
+output:
+  factory:             5.25 V
+  range:               4.75 V to 12 V, in 0.25 V steps
+  continuous:          9 A at 4.75 V to 7.0 V, 8 A at 7.25 V to 8.5 V, 7 A at 8.75 V to 10.0 V, 6 A at 10.25 V to 12.0 V
+  stops below:         3.5 V in, no output
+
+pins in use:
+  input red      power
+  input black    ground
+  output red     power
+  output black   ground
+  output signal  signal lead on the 3-wire output
+
+connector: input wires are soldered to the source. Two output leads, one 3-wire and one 2-wire. Castle Link sets the output voltage. Surface use, and air use with the brake enabled, is limited to 50.4 V. Do not parallel a second BEC on this output.
