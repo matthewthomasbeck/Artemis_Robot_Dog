@@ -1,0 +1,32 @@
+name: ov5647
+manufacturer: Arducam
+part number: B0033
+datasheet: https://blog.arducam.com/downloads/modules/RaspberryPi_camera/RaspberryPi_Camera_Module_DS_V3.0.pdf
+weight: 18 g, listed product weight
+
+supply:
+  operating:           3.3 V
+  absolute maximum:    not stated for the module
+
+current:
+  typical:             not stated
+  maximum:             300 mA at 3.3 V
+
+pins in use:
+  1   DGND       ground
+  2   CAM_D0_N   mipi
+  3   CAM_D0_P   mipi
+  4   DGND       ground
+  5   CAM_D1_N   mipi
+  6   CAM_D1_P   mipi
+  7   DGND       ground
+  8   CAM_C_N    mipi
+  9   CAM_C_P    mipi
+  10  DGND       ground
+  11  POWER_EN   logic, active high
+  12  LED_EN     logic, reserved
+  13  SCL        logic, 3.3 V
+  14  SDA        logic, 3.3 V
+  15  +3.3V      power
+
+connector: 15-pin FFC, 1.0 mm pitch, to the Pi CSI socket. Sensor is OmniVision OV5647. This module has an IR-cut filter.

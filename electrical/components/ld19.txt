@@ -1,0 +1,23 @@
+name: ld19
+manufacturer: LDROBOT
+part number: LD19
+datasheet: https://core-electronics.com.au/attachments/localcontent/LD19_Datasheet_v2_47017286033.pdf
+weight: 47 g, without the cable
+
+supply:
+  operating:           4.5 V to 5.5 V, used at 5 V
+  absolute maximum:    5.5 V
+
+current:
+  typical:             180 mA at 5 V, running
+  maximum:             300 mA at 5 V, startup
+
+interface:               UART 230400 baud, 8 data bits, no parity, 1 stop bit, transmit only
+
+pins in use:
+  1  Tx    logic, 3.3 V, lidar output
+  2  PWM   logic, 3.3 V, tied to GND for the internal 10 Hz scan
+  3  GND   ground
+  4  P5V   power, 5 V
+
+connector: ZH1.5 4-pin, 1.5 mm pitch

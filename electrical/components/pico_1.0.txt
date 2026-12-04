@@ -1,0 +1,25 @@
+name: pico_1.0
+manufacturer: Raspberry Pi Ltd
+part number: Raspberry Pi Pico
+datasheet: https://pip-assets.raspberrypi.com/categories/610-raspberry-pi-pico/documents/RP-008307-DS-3-pico-datasheet.pdf
+weight: 3 g
+
+supply:
+  operating:           1.8 V to 5.5 V on VSYS, 5 V ±10% on VBUS
+  absolute maximum:    5.5 V on VSYS
+
+current:
+  typical:             9 mA at 5 V, BOOTSEL, USB idle
+  maximum:             not stated. Keep an external load on 3V3 under 300 mA
+
+logic:                   3.3 V GPIO, not 5 V tolerant
+
+pins in use:
+  36  3V3      power, 3.3 V out
+  37  3V3_EN   enable, pulled high on the board, leave open
+  38  GND      ground
+  39  VSYS     power
+  40  VBUS     power, 5 V from USB
+  USB          device, to a Pi 4
+
+connector: 40-pin header, 2.54 mm. Micro-USB. Sensor GPIO pins are not assigned. An external 5 V on VSYS and the USB host need the datasheet diode-OR before both are connected.
