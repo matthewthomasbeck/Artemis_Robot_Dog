@@ -1,7 +1,7 @@
 name: ads1115
 manufacturer: Texas Instruments
 part number: ADS1115
-datasheet: https://www.ti.com/lit/ds/symlink/ads1115.pdf
+datasheet: ads1115.pdf
 weight: not stated
 
 supply:

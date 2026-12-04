@@ -1,7 +1,7 @@
 name: raspberrypi_4b
 manufacturer: Raspberry Pi Ltd
 part number: Raspberry Pi 4 Model B
-datasheet: https://pip-assets.raspberrypi.com/categories/545-raspberry-pi-4-model-b/documents/RP-008341-DS-1-raspberry-pi-4-datasheet.pdf
+datasheet: raspberry-pi-4-model-b-datasheet.pdf
 weight: 46 g
 
 supply:
@@ -21,10 +21,6 @@ pins in use:
   USB-C GND     ground
   header 1      3V3, power
   header 2      5V, power
-  header 3      GPIO2, logic 3.3 V, I2C1 SDA
-  header 5      GPIO3, logic 3.3 V, I2C1 SCL
   header 6      GND, ground
-  CSI           camera
-  USB-A         host
 
-connector: USB-C power. 40-pin header. CSI, 15-pin 1.0 mm FFC. Two USB 3.0 type A and two USB 2.0 type A.
+connector: USB-C power. 40-pin header. CSI, 15-pin 1.0 mm FFC. Two USB 3.0 type A and two USB 2.0 type A. GPIO use is not assigned.

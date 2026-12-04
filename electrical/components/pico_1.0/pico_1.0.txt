@@ -1,7 +1,7 @@
 name: pico_1.0
 manufacturer: Raspberry Pi Ltd
 part number: Raspberry Pi Pico
-datasheet: https://pip-assets.raspberrypi.com/categories/610-raspberry-pi-pico/documents/RP-008307-DS-3-pico-datasheet.pdf
+datasheet: raspberry-pi-pico-datasheet.pdf
 weight: 3 g
 
 supply:

@@ -1,7 +1,7 @@
 name: edulite05
 manufacturer: RobStride
 part number: EduLite 05
-datasheet: https://raw.githubusercontent.com/RobStride/Product_Information/main/Product%20Literature/CAN2.0/EL05/EL05User%20Manual260713.pdf
+datasheet: el05-user-manual.pdf
 weight: 242 g, ±3 g
 
 supply:

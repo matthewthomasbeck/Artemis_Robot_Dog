@@ -1,7 +1,7 @@
 name: mks_canable_2.0_pro
 manufacturer: Makerbase
 part number: MKS CANable 2.0 Pro
-datasheet: https://github.com/makerbase-mks/CANable-MKS
+datasheet: mks-canable-v2-manual.pdf
 weight: not stated
 
 supply:

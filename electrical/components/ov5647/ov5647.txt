@@ -1,7 +1,7 @@
 name: ov5647
 manufacturer: Arducam
 part number: B0033
-datasheet: https://blog.arducam.com/downloads/modules/RaspberryPi_camera/RaspberryPi_Camera_Module_DS_V3.0.pdf
+datasheet: ov5647-camera-module.pdf
 weight: 18 g, listed product weight
 
 supply:

@@ -1,7 +1,7 @@
 name: mpu6050
 manufacturer: InvenSense
 part number: MPU-6050
-datasheet: https://cdn.sparkfun.com/assets/a/4/6/8/e/MPU_6050.pdf
+datasheet: mpu-6050.pdf
 weight: not stated
 
 supply:

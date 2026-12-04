@@ -1,7 +1,7 @@
 name: ld19
 manufacturer: LDROBOT
 part number: LD19
-datasheet: https://core-electronics.com.au/attachments/localcontent/LD19_Datasheet_v2_47017286033.pdf
+datasheet: ld19.pdf
 weight: 47 g, without the cable
 
 supply:

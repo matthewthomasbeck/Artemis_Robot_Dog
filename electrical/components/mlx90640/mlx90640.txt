@@ -1,7 +1,7 @@
 name: mlx90640
 manufacturer: Melexis
 part number: MLX90640ESF-BAA-000-TU
-datasheet: https://www.melexis.com/-/media/files/documents/datasheets/mlx90640-datasheet-melexis.pdf
+datasheet: mlx90640.pdf
 weight: not stated
 
 supply:

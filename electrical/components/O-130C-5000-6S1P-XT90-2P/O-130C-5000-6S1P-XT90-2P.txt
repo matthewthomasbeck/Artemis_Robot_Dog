@@ -1,8 +1,8 @@
-name: 6s_5000mAh_22.2v_130c
+name: O-130C-5000-6S1P-XT90-2P
 manufacturer: Ovonic
-part number: O-130C-5000-6S1P-XT90
-datasheet: https://us.ovonicshop.com/products/2-ovonic-5000mah-6s-22-2v-130c-lipo-battery-pack-with-xt90-plug-for-1-8-1-10-rc-cars-trucks-planes
-weight: 689 g, ±20 g
+part number: O-130C-5000-6S1P-XT90-2P
+datasheet:
+weight: 689 g
 
 supply:
   operating:           22.2 V nominal, 25.2 V at 4.2 V per cell
@@ -10,9 +10,11 @@ supply:
 
 current:
   typical:             650 A continuous discharge
-  maximum:             1300 A burst
+  maximum:             650 A continuous discharge
 
 capacity:                5000 mAh, 111 Wh, 6S1P
+charge:                  5 A maximum, 1C
+case:                    soft case, 159 mm × 45.5 mm × 52.1 mm
 
 pins in use:
   XT90 +        power
@@ -25,4 +27,4 @@ pins in use:
   balance 6     cell 5
   balance 7     cell 6, pack positive
 
-connector: XT90 discharge, 10 AWG. JST-XH 7-pin balance. An XT60 pack is a different SKU.
+connector: XT90 discharge. JST-XHR 7-pin charge plug. The Amazon model is a box of two packs. This note is one pack. Ovonic does not publish a separate datasheet for it.

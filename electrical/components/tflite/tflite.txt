@@ -1,7 +1,7 @@
 name: tflite
 manufacturer: Benewake
 part number: TF-Luna
-datasheet: https://en.benewake.com/uploadfiles/2025/04/20250430174501874.pdf
+datasheet: tf-luna-user-manual.pdf
 weight: < 5 g
 
 supply:

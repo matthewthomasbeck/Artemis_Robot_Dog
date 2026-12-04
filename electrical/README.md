@@ -1,6 +1,6 @@
 ## components
 
-This folder holds one note per device on the dog, covering the supply voltage, the current draw, the pins in use, and the connector. The note is the working record of that device, and the manufacturer's datasheet stays linked from the note. `schematics/` wires these devices into the dog, and `spice/` reads the same notes when a circuit needs a check. `example/components/example_battery.txt` and `example/components/example_regulator.txt` are empty notes for the sample devices.
+This folder holds one folder per device on the dog. Each folder carries the device note and the manufacturer manual, when the manufacturer publishes one. The note covers the supply voltage, the current draw, the pins in use, and the connector, and it is the working record of that device. `schematics/` wires these devices into the dog, and `spice/` reads the same notes when a circuit needs a check. `example/components/example_battery.txt` and `example/components/example_regulator.txt` are empty notes for the sample devices.
 
 ## schematics
 
