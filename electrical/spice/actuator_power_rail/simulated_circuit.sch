@@ -32,6 +32,7 @@
   <Idc edulite05_9 1 950 260 -26 -48 0 2 "11 A" 1>
   <Idc edulite05_10 1 1030 260 -26 -48 0 2 "11 A" 1>
   <Idc edulite05_11 1 1110 260 -26 -48 0 2 "11 A" 1>
+  <.DC actuator_power_rail 1 150 320 0 31 0 0 "26.85" 0 "0.001" 0 "1 pA" 0 "1 uV" 0 "no" 0 "150" 0 "no" 0 "none" 0 "CroutLU" 0>
 </Components>
 <Wires>
   <290 160 400 160 "" 0 0 0 "">
