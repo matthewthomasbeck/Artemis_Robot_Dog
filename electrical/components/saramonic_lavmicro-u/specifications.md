@@ -3,7 +3,7 @@
 **Manufacturer:** Saramonic
 **Part number:** LAVMICRO-U
 **Datasheet:** [Saramonic product page](https://saramonicusa.com/lavmicro-u-professional-clip-on-lavalier-microphone-for-android-and-ios-devices-with-usb-c-and-computers-with-usb-or-usb-c-with-6-6-cable-for-vlogging-interviews-youtube-tiktok-live-streaming/)
-**Weight:** 18 g, the Amazon item weight
+**Weight:** 23 g
 
 ## Supply
 
@@ -32,4 +32,4 @@
 
 ## Connector
 
-USB-C male on the microphone cable. A USB-C female to USB-A adapter is included for the Pi. The paper manual ships in the box. Saramonic does not publish it as a file.
+USB-C male on the microphone cable. A USB-C female to USB-A adapter is included for the Pi. The paper manual ships in the box. Saramonic's manuals page has no LavMicro-U file. The PDF listed there as LavMicro Manual is the analog clip-on microphone, not this one.

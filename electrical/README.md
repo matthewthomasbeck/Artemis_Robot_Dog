@@ -8,4 +8,4 @@ This folder holds the wiring diagrams of the dog, as written sheets and as the Q
 
 ## spice
 
-This folder holds one folder per circuit under study. Each folder has the Qucs-S circuit and a `findings.md` that records the values used and what the run showed. The circuit uses the ratings in `components/` to check a claim such as voltage drop or current. The actuator rail and the intelligence rail are recorded. The intelligence rail is the 5.2 V supply and the 3.3 V loads on the Pi and the Pico. Only circuits with a question to answer get a folder, so this folder is not a copy of `components/` or of `schematics/`.
+This folder holds one folder per circuit under study. Each folder has the Qucs-S circuit and a `findings.md` that records the values used and what the run showed. The circuit uses the ratings in `components/` to check a claim such as voltage drop or current. The actuator rail, the intelligence rail, and the combined system are recorded. The intelligence rail is the 5.2 V supply and the 3.3 V loads on the Pi and the Pico. Only circuits with a question to answer get a folder, so this folder is not a copy of `components/` or of `schematics/`.

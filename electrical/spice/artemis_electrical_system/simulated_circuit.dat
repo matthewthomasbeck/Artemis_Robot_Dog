@@ -1,0 +1,49 @@
+<Qucs Dataset 1.0.7>
+<indep o_130c_5000_6s1p_xt90_0.I 1>
+  -9.03599999999999994316e+01
+</indep>
+<indep o_130c_5000_6s1p_xt90_1.I 1>
+  -9.03599999999999994316e+01
+</indep>
+<indep mateksys_bec_12s_pro.I 1>
+  -2.67399999999999993250e+00
+</indep>
+<indep raspberrypi_3v3_positive.I 1>
+  -3.23000000000000009326e-01
+</indep>
+<indep pico_3v3_positive.I 1>
+  -4.04999999999999978073e-03
+</indep>
+<indep _net5.V 1>
+  +4.42763999999999866009e-02
+</indep>
+<indep _net4.V 1>
+  +4.42382556000000022323e+01
+</indep>
+<indep _net6.V 1>
+  +5.24427640000000039322e+00
+</indep>
+<indep _net10.V 1>
+  +3.34427639999999959386e+00
+</indep>
+<indep _net9.V 1>
+  +3.34427639999999959386e+00
+</indep>
+<indep _net8.V 1>
+  +4.84427640000000003795e+00
+</indep>
+<indep _net7.V 1>
+  +4.84377640000000031506e+00
+</indep>
+<indep _net3.V 1>
+  +4.42825320000000033360e+01
+</indep>
+<indep _net2.V 1>
+  +4.43096400000000016917e+01
+</indep>
+<indep _net0.V 1>
+  +4.43999999999999985789e+01
+</indep>
+<indep _net1.V 1>
+  +2.21999999999999992895e+01
+</indep>
