@@ -7,7 +7,7 @@
 
 ## Supply
 
-- Operating: 4.5 V to 5.5 V, used at 5 V
+- Operating: 4.5 V to 5.5 V, used at 5.2 V from the Matek BEC
 - Absolute maximum: 5.5 V
 
 ## Current
@@ -23,8 +23,8 @@
 
 - 1 Tx — logic, 3.3 V, Pico GP1 pin 2, UART0 RX
 - 2 PWM — logic, tied to GND, internal 10 Hz scan
-- 3 GND — ground, Pico ground
-- 4 P5V — power, 5 V, Pico VBUS pin 40
+- 3 GND — ground, 5 V rail return
+- 4 P5V — power, 5.2 V, Matek BEC output
 
 ## Connector
 

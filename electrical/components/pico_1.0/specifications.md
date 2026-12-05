@@ -30,7 +30,7 @@
 - 20 GP15 — logic, 3.3 V, I2C1 SCL at 400 kHz, MLX90640
 - 36 3V3 — power, 3.3 V to the I2C devices
 - 38 GND — ground, I2C0
-- 40 VBUS — power, 5 V to the LD19 and the TF-Luna
+- 40 VBUS — power, 5 V from the Pi USB port
 - USB — device, to the Pi 4
 
 ## Connector

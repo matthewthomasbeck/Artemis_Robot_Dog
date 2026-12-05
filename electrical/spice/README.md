@@ -10,6 +10,7 @@ Simulated circuits are designed under the assumption that the devices are optera
 
 * add wiring to actuator power rail
 * 5v power rail
+* move the red wire of the NCS2, the Pico, and the CANable onto the 5v rail. The LavMicro-U stays on a Pi USB port.
 * 3.3v power rail
 * raspberrypi peripherals (if possible)
 * pico peripherals (if possible)

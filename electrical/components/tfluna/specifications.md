@@ -7,7 +7,7 @@
 
 ## Supply
 
-- Operating: 3.7 V to 5.2 V, used at 5 V
+- Operating: 3.7 V to 5.2 V, used at 5.2 V from the Matek BEC
 - Absolute maximum: 5.2 V
 
 ## Current
@@ -21,10 +21,10 @@
 
 ## Pins in use
 
-- 1 +5V — power, Pico VBUS pin 40
+- 1 +5V — power, 5.2 V, Matek BEC output
 - 2 RXD — logic, 3.3 V, not connected
 - 3 TXD — logic, 3.3 V, Pico GP9 pin 12, UART1 RX
-- 4 GND — ground, Pico ground
+- 4 GND — ground, 5 V rail return
 - 5 mode — logic, left open for UART
 - 6 ready — logic, 3.3 V, not connected
 
