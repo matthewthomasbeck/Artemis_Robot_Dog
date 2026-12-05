@@ -1,6 +1,6 @@
 <Qucs Schematic 26.1.1>
 <Properties>
-  <View=45,14,1050,709,1.36119,0,0>
+  <View=17,6,1028,704,1.35213,0,0>
   <Grid=10,10,1>
   <DataSet=simulated_circuit.dat>
   <DataDisplay=simulated_circuit.dpl>
