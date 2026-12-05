@@ -66,11 +66,12 @@ The 5.2 V positives come from the BEC's output pin. The grounds of the sensors a
 - LavMicro-U: the whole plug stays in a Pi USB port. Its red wire is the Pi's USB 5 V, which is the BEC output passed through. Leave it in the plug. Do not also tie an outside 5.2 V wire onto that USB 5 V pin.
 - NCS2 and Pico: cut the red wire and land it on the BEC positive. Leave black, green, and white in the Pi USB plug. The Pico's red wire is pin 40, VBUS.
 - CANable: cut the red wire, run it through a 1N5817 with the stripe toward the CANable, and land the other end of the diode on the BEC positive. Leave black, green, and white in the Pi USB plug.
-- LD19: P5V to the BEC positive, with no diode. GND to a Pico GND pin. Tx to Pico GP1, pin 2. PWM tied to that same Pico GND.
-- TF-Luna: +5V through a 1N5817, stripe toward the TF-Luna, other end on the BEC positive. GND to a Pico GND pin. TXD to Pico GP9, pin 12. RXD left open. The mode pin left open, so the sensor stays on UART.
+- LD19: P5V to the BEC positive, with no diode. GND and PWM to Pico pin 3. Tx to Pico GP1, pin 2.
+- TF-Luna: +5V through a 1N5817, stripe toward the TF-Luna, other end on the BEC positive. GND to Pico pin 13. TXD to Pico GP9, pin 12. RXD left open. The mode pin left open, so the sensor stays on UART.
 - Arducam: the ribbon. Power is the Pi's 3.3 V pin, ground is a Pi GND pin.
-- MLX90640: power and I2C move together to the Pi. VDD on the Pi's 3.3 V pin, GND on a Pi GND pin, SDA and SCL on Pi I2C. The Pico note still lists this sensor on GP14, GP15, and pin 36.
-- MPU6050 and ADS1115: VDD on Pico pin 36, GND on Pico pin 38, SDA on GP4, SCL on GP5.
+- MLX90640: VDD on Pi header pin 1, GND on header pin 9, SDA on header pin 3, SCL on header pin 5. Header pins 3 and 5 already pull the bus up. Pico GP14, GP15, and pin 18 are not used.
+- MPU6050 and ADS1115: VDD on Pico pin 36, GND on Pico pin 38, SDA on GP4, SCL on GP5. Each ADS1115 input has one FSR402 from pin 36 and a 10 kΩ to pin 38.
+- USB sockets, header up and the ports facing you: J1 upper USB 3.0 is the NCS2, J2 lower USB 3.0 is the LavMicro-U, J3 upper USB 2.0 is the Pico, J4 lower USB 2.0 is the CANable.
 
 The TF-Luna's +5V pin and its TXD pin are different wires. TXD is a 3.3 V UART output, including while the sensor is powered from the BEC. Idle, that wire sits at about 3.3 V, which is what Pico GP9 is built to receive. The 5.2 V rail does not travel down TXD. The LD19 Tx pin is the same kind of 3.3 V output into GP1. A Pico GPIO is not 5 V tolerant, so the 5 V wire has to stay on the power pin. Landing +5V on GP9 would destroy that pin. The signal wire does not do that. The USB green and white wires are data, not 5 V, and they stay in the Pi plug.
 
@@ -85,7 +86,6 @@ The robot still needs a way to see stairs so the gait model can be trained to wa
 - Choose how the robot sees stairs, and add that camera to this diagram only after the choice is settled. The current best option is the RealSense D430 bundle above.
 - Measure every run and put its length and gauge into the simulation as a resistance. The trunk is 10 AWG silicone. The actuator branches, the 5 V branches, and the signal wires are separate wires.
 - Add the pack 1 + to fuse lead, the series link between the two packs, and those branch wires as resistors
-- Move the MLX90640 power and I2C pins in the Pico note onto the Pi, and move the Pico VBUS note from the Pi USB port to the BEC positive
 - Buy two 1N5817 diodes. One is `tfluna_schottky`, stripe toward the TF-Luna. The other is `mks_canable_schottky`, stripe toward the CANable.
 - Replace the fuse placeholder resistance if Bussmann's datasheet or a measurement gives a real value
 - Replace the Pico, CANable, and LavMicro-U stand-in currents if a measured or published maximum turns up
