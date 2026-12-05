@@ -75,8 +75,13 @@ Qucs holds the BEC at 5.2 V, both 3.3 V pins at 3.3 V, and the packs at a fixed 
 
 The Pico and the LavMicro-U are 0.1 A stand-ins. The CANable's 0.1 A is a stand-in too. The NCS2's 0.4 A is its published top, not a measured running current. The 2.67 Ω and 4 Ω resistors stand in for the two 1N5817 diodes. 10 AWG is the battery-side run only. The short 5 V and 3.3 V branch wires are not drawn yet. The antispark switch does not fully isolate the batteries when it is off. Unplug the XT90 for storage, and disconnect the switch while charging.
 
+## Stairs
+
+The robot still needs a way to see stairs so the gait model can be trained to walk up them. The current best option is the RealSense Depth Module D430 plus a Vision Processor D4 board, Amazon B0BSC5RVWT. The D4 board computes the depth. The closest depth is about 0.1 m at 424×240 and about 0.28 m at 1280×720. It is not on this rail. If it is added, its red wire comes from the BEC at up to 0.7 A, and `mateksys_bec_input` is raised by hand. The BEC's 5 A rating still has room.
+
 ## TODO
 
+- Choose how the robot sees stairs, and add that camera to this rail only after the choice is settled. The current best option is the RealSense D430 bundle above.
 - Calculate the wire lengths and adjust the wires within the simulation to reflect real resistance values
 - Add the pack 1 + to fuse lead, the series link between the two packs, and the 5 V and 3.3 V branch wires as resistors
 - Replace the fuse placeholder resistance if Bussmann's datasheet or a measurement gives a real value

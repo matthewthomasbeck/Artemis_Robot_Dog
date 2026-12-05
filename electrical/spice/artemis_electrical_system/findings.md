@@ -76,8 +76,13 @@ The TF-Luna's +5V pin and its TXD pin are different wires. TXD is a 3.3 V UART o
 
 The trunk that carries about 90 A stays 10 AWG silicone, because the battery leads are 10 AWG, and only in short runs. Each actuator branch carries one actuator, so it is a smaller silicone wire than the trunk. Each 5 V branch is sized for that device's current. A signal wire is the sensor's own cable or a small wire, and it never shares a conductor with a power pin.
 
+## Stairs
+
+The robot still needs a way to see stairs so the gait model can be trained to walk up them. The current best option is the RealSense Depth Module D430 plus a Vision Processor D4 board, Amazon B0BSC5RVWT. The D4 board computes the depth. The closest depth is about 0.1 m at 424×240 and about 0.28 m at 1280×720. It is not on this diagram. If it is added, its red wire comes from the BEC at up to 0.7 A, and `mateksys_bec_input` is raised by hand. The BEC's 5 A rating still has room.
+
 ## TODO
 
+- Choose how the robot sees stairs, and add that camera to this diagram only after the choice is settled. The current best option is the RealSense D430 bundle above.
 - Measure every run and put its length and gauge into the simulation as a resistance. The trunk is 10 AWG silicone. The actuator branches, the 5 V branches, and the signal wires are separate wires.
 - Add the pack 1 + to fuse lead, the series link between the two packs, and those branch wires as resistors
 - Move the MLX90640 power and I2C pins in the Pico note onto the Pi, and move the Pico VBUS note from the Pi USB port to the BEC positive

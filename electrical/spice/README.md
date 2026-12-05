@@ -8,6 +8,7 @@ Simulated circuits are designed under the assumption that the devices are optera
 
 ## TODO
 
+* choose how the robot sees stairs so the model can be trained to walk up them. The current best option is the RealSense Depth Module D430 plus a Vision Processor D4 board, Amazon B0BSC5RVWT. It is not on a rail yet.
 * add the real wire lengths to the actuator power rail and the intelligence power rail, including the pack-to-fuse lead and the series link between the packs
 * raspberrypi peripherals (if possible)
 * pico peripherals (if possible)
