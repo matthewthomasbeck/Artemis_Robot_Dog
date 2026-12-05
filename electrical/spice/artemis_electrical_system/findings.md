@@ -75,7 +75,7 @@ The 5.2 V positives come from the BEC's output pin. The grounds of the sensors a
 
 The TF-Luna's +5V pin and its TXD pin are different wires. TXD is a 3.3 V UART output, including while the sensor is powered from the BEC. Idle, that wire sits at about 3.3 V, which is what Pico GP9 is built to receive. The 5.2 V rail does not travel down TXD. The LD19 Tx pin is the same kind of 3.3 V output into GP1. A Pico GPIO is not 5 V tolerant, so the 5 V wire has to stay on the power pin. Landing +5V on GP9 would destroy that pin. The signal wire does not do that. The USB green and white wires are data, not 5 V, and they stay in the Pi plug.
 
-The trunk that carries about 90 A stays 10 AWG silicone, because the battery leads are 10 AWG, and only in short runs. Each actuator branch carries one actuator, so it is a smaller silicone wire than the trunk. Each 5 V branch is sized for that device's current. A signal wire is the sensor's own cable or a small wire, and it never shares a conductor with a power pin.
+The trunk that carries about 90 A is the 10 AWG 200°C silicone copper. Red is VBAT+. Black is the return, and black is also the series link from pack 1 − to pack 2 +. Each actuator branch, the BEC input, and the BEC ground on the battery side are 14 AWG 200°C silicone copper, red on the positive and black on the return. Pi pin 6 back to the BEC is 14 AWG black, because that one wire carries the whole 5.2 V return, 2.674 A. The 5.2 V branches, the 3.3 V branches, and the lidar grounds are the XINGYHENG 24 AWG tinned-copper jumpers, ASIN B07S62XN5M, rated 2 A and 25 V, each 200 mm. Jumper red is 5.2 V, blue is 3.3 V, and black is a lidar ground. CAN_H and SCL are jumper yellow. CAN_L and SDA are jumper white. The jumpers stay off the battery trunk. Silicone lengths are not measured. A signal wire never shares a conductor with a power pin.
 
 ## Stairs
 
@@ -84,7 +84,7 @@ The robot still needs a way to see stairs so the gait model can be trained to wa
 ## TODO
 
 - Choose how the robot sees stairs, and add that camera to this diagram only after the choice is settled. The current best option is the RealSense D430 bundle above.
-- Measure every run and put its length and gauge into the simulation as a resistance. The trunk is 10 AWG silicone. The actuator branches, the 5 V branches, and the signal wires are separate wires.
+- Measure every run and put its length into the simulation as a resistance. The gauges are the wires in `components/wire`. The 15 cm trunk in this run is still a stand-in.
 - Add the pack 1 + to fuse lead, the series link between the two packs, and those branch wires as resistors
 - Buy two 1N5817 diodes. One is `tfluna_schottky`, stripe toward the TF-Luna. The other is `mks_canable_schottky`, stripe toward the CANable.
 - Replace the fuse placeholder resistance if Bussmann's datasheet or a measurement gives a real value

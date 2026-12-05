@@ -1,6 +1,6 @@
 ## components
 
-This folder holds one folder per device on the dog. Each folder carries `specifications.md` and the manufacturer manual, when the manufacturer publishes one. The note covers the supply voltage, the current draw, the pins in use, and the connector, and it is the working record of that device. `spice/` reads these notes when a circuit needs a check, and `schematics/` wires the same devices into the dog after that check.
+This folder holds one folder per device on the dog. `wire/` is the wire on hand, not a device. Each folder carries `specifications.md` and the manufacturer manual, when the manufacturer publishes one. The note covers the supply voltage, the current draw, the pins in use, and the connector, and it is the working record of that device. `spice/` reads these notes when a circuit needs a check, and `schematics/` wires the same devices into the dog after that check.
 
 ## schematics
 
