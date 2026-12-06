@@ -22,11 +22,11 @@
 
 ## Pins in use
 
-- 1 SDA — logic, 3.3 V, Pico GP14 pin 19, I2C1 at 400 kHz
-- 2 VDD — power, 3.3 V, Pico pin 36
-- 3 GND — ground, Pico pin 18
-- 4 SCL — logic, 3.3 V, Pico GP15 pin 20, I2C1 at 400 kHz
+- 1 SDA — logic, 3.3 V, Pi header pin 3, GPIO2, I2C1 on /dev/i2c-1
+- 2 VDD — power, 3.3 V, Pi header pin 1
+- 3 GND — ground, Pi header pin 9
+- 4 SCL — logic, 3.3 V, Pi header pin 5, GPIO3, I2C1 on /dev/i2c-1
 
 ## Connector
 
-TO-39, four leads. I2C pull-ups to 3.3 V. Refresh is 8 Hz. The camera is on its own bus, not on the IMU and ADS1115 bus.
+TO-39, four leads. Header pins 3 and 5 already pull this bus up to 3.3 V. No extra resistor is fitted. Refresh is 8 Hz. The camera is not on the Pico bus. Pico GP14, GP15, and pin 18 stay open.
