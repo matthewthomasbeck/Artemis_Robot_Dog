@@ -2,11 +2,11 @@
 
 ## Circuit
 
-Pack 1 + → Bussmann JJN-90 fuse → Flipsky Antispark Switch Pro V3 → 10 AWG wire → Matek BEC12S-PRO IN. The BEC holds OUT at 5.2 V. OUT feeds the Pi, the LD19, the NCS2, the Pico, and the LavMicro-U directly, and it feeds the TF-Luna and the CANable through a series diode. The return wire goes back to pack 2 −.
+Pack 1 + → Bussmann JJN-90 fuse → Flipsky Antispark Switch Pro V3 → 10 AWG wire → Matek BEC12S-PRO IN. The BEC holds OUT at 5.2 V. OUT feeds the Pi, the LD19, the NCS2, the Pico, and the D430 directly, and it feeds the TF-Luna and the CANable through a series diode. The return wire goes back to pack 2 −.
 
 The Pi's 3.3 V pin feeds the Arducam and the MLX90640. The Pico's 3.3 V pin feeds the MPU6050 and the ADS1115. Each of those pins is its own 3.3 V source, with the negative end on the return. A separate current source on the 5.2 V wire pays for what that regulator delivers.
 
-The black wires of the NCS2, the Pico, the CANable, and the LavMicro-U plug into the Pi's USB ground. That ground is the same wire as the BEC's negative pin. The red wires of the NCS2, the Pico, and the CANable are cut and landed on the BEC's positive end. The LavMicro-U keeps its red wire in the Pi's USB port, which is that same 5.2 V pin. The green and white data wires stay on the Pi and carry no current here.
+The black wires of the NCS2, the Pico, the CANable, and the D430 plug into the Pi's USB ground. That ground is the same wire as the BEC's negative pin. The red wires of the NCS2, the D430, the Pico, and the CANable are cut and landed on the BEC's positive end. The green and white data wires stay on the Pi and carry no current here.
 
 ## Values used
 
@@ -15,7 +15,7 @@ The black wires of the NCS2, the Pico, the CANable, and the LavMicro-U plug into
 - Switch: Ron 0.3 mΩ, five HYG015N10NS1TA MOSFETs in parallel at 1.5 mΩ maximum each
 - 10 AWG wire: 3.277 mΩ per metre, 0.49 mΩ per 15 cm run
 - BEC output: 5.2 V, the factory setting with the 8 V and 12 V jumpers open
-- BEC input: 0.36 A. This is 13.9 W divided by Matek's worst efficiency, 88%, and the nominal 44.4 V. Qucs does not compute it from the loads.
+- BEC input: 0.44 A. This is 17.0 W divided by Matek's worst efficiency, 88%, and the nominal 44.4 V. Qucs does not compute it from the loads.
 - Pi: 1.25 A, the bare-board ceiling
 - Pi 3.3 V input: 0.27 A on the 5.2 V wire, the Arducam and the MLX90640 together, including room for the Pi's 3.3 V regulator
 - Arducam: 0.3 A from the Pi's 3.3 V pin, its published ceiling
@@ -26,42 +26,42 @@ The black wires of the NCS2, the Pico, the CANable, and the LavMicro-U plug into
 - Pico 3.3 V input: 0.004 A on the 5.2 V wire, named `pico_v1_negative`. This is the MPU6050 and the ADS1115 after the Pico's regulator, on top of the 0.1 A.
 - MPU6050: 0.0039 A from the Pico's 3.3 V pin
 - ADS1115: 0.00015 A from that same pin
-- LavMicro-U: 0.1 A, a stand-in. Saramonic does not publish a current.
+- D430: 0.7 A, the published top for the module plus the D4 board. A typical running current is not stated.
 - TF-Luna: 0.15 A through 2.67 Ω, a stand-in for a Schottky diode that drops 0.4 V
 - CANable: 0.1 A through 4 Ω, both stand-ins. Makerbase publishes neither a current nor a diode drop, and the 4 Ω value is 0.4 V divided by 0.1 A.
 
-## Results at 2.674 A
+## Results at 3.274 A
 
-- BEC positive end: 5.2 V, supplying 2.674 A
+- BEC positive end: 5.2 V, supplying 3.274 A
 - Pi 3.3 V pin: 3.3 V, supplying 0.323 A
 - Pico 3.3 V pin: 3.3 V, supplying 0.00405 A
 - TF-Luna, after its diode: 4.7995 V. The 0.15 A through 2.67 Ω drops 0.4005 V.
 - CANable, after its diode: 4.8 V. The 0.1 A through 4 Ω drops 0.4 V.
-- Output current: 1.25 + 0.27 + 0.3 + 0.15 + 0.4 + 0.1 + 0.1 + 0.1 + 0.004 = 2.674 A
-- Output power: 5.2 V × 2.674 A = 13.9 W
-- Pack current: 0.36 A, so the packs deliver 44.4 V × 0.36 A = 16.0 W
-- BEC heat, from the 88% assumption: 16.0 W − 13.9 W = 2.1 W
+- Output current: 1.25 + 0.27 + 0.3 + 0.15 + 0.4 + 0.7 + 0.1 + 0.1 + 0.004 = 3.274 A
+- Output power: 5.2 V × 3.274 A = 17.0 W
+- Pack current: 0.44 A, so the packs deliver 44.4 V × 0.44 A = 19.5 W
+- BEC heat, from the 88% assumption: 19.5 W − 17.0 W = 2.5 W
 - TF-Luna diode: 0.06 W
 - CANable diode: 0.04 W
-- Drop from the packs to the BEC: 0.82 mV. The fuse, the switch, and both 15 cm 10 AWG runs are 2.28 mΩ together.
+- Drop from the packs to the BEC: 1.0 mV. The fuse, the switch, and both 15 cm 10 AWG runs are 2.28 mΩ together.
 
 ## Current ceiling
 
-2.674 A is under the BEC's 5 A continuous rating, with 2.3 A to spare. The 9 A peak rating is untouched. The 90 A fuse and the 10 AWG run belong to the actuator rail. This rail draws 0.36 A from the packs, so it does not move that ceiling.
+3.274 A is under the BEC's 5 A continuous rating, with 1.7 A to spare. The 9 A peak rating is untouched. The 90 A fuse and the 10 AWG run belong to the actuator rail. This rail draws 0.44 A from the packs, so it does not move that ceiling.
 
 The Pico's 3.3 V pin is rated for 300 mA of external load. The MPU6050 and the ADS1115 draw 4.05 mA of that. The Pi's 3.3 V pin carries the Arducam's 300 mA plus the MLX90640's 23 mA.
 
-Buy two 1 A Schottky diodes, part 1N5817. One is `tfluna_schottky`, striped end toward the TF-Luna. The other is `mks_canable_schottky`, striped end toward the CANable. The TF-Luna's absolute maximum is 5.2 V, so it cannot sit on the BEC output directly. The CANable is rated 3.3 V to 5 V, so 5.2 V is outside its published range. The Pi, the LD19, the NCS2, the Pico, and the LavMicro-U accept 5.2 V and need no diode.
+Buy two 1 A Schottky diodes, part 1N5817. One is `tfluna_schottky`, striped end toward the TF-Luna. The other is `mks_canable_schottky`, striped end toward the CANable. The TF-Luna's absolute maximum is 5.2 V, so it cannot sit on the BEC output directly. The CANable is rated 3.3 V to 5 V, so 5.2 V is outside its published range. The Pi, the LD19, the NCS2, the D430, and the Pico accept 5.2 V and need no diode.
 
-The LavMicro-U's 0.1 A is the only load still taking power through a Pi USB socket. The Pi shares 1.1 A across those sockets. The NCS2, the Pico, and the CANable had their red wires moved so they do not count against that 1.1 A.
+No device takes power through a Pi USB socket. The Pi shares 1.1 A across those sockets, and that budget is unused. The NCS2, the D430, the Pico, and the CANable have their red wires on the BEC.
 
 ## Voltage range
 
 The BEC holds 5.2 V, and both 3.3 V pins hold 3.3 V, across the whole pack range, so the device voltages above do not move. What changes is the current the packs must supply, at 88% efficiency:
 
-- Full charge, 50.4 V: 0.31 A
-- Nominal, 44.4 V: 0.36 A
-- Nearly empty, 39.6 V: 0.40 A
+- Full charge, 50.4 V: 0.38 A
+- Nominal, 44.4 V: 0.44 A
+- Nearly empty, 39.6 V: 0.49 A
 
 All three pack voltages are inside the BEC's 9 V to 55 V input range and inside the switch's 12 V to 60 V range.
 
@@ -71,17 +71,16 @@ This rail sits behind the same JJN-90 as the actuators. The fuse is rated to sto
 
 ## Limits of the simulation
 
-Qucs holds the BEC at 5.2 V, both 3.3 V pins at 3.3 V, and the packs at a fixed voltage. The 0.36 A input is typed in by hand. Adding a load does not raise it. The run does not show the BEC's 30 mV of ripple, a hot diode's changing drop, the fuse blowing, or a sag when the actuators pull hard. At 90 A the actuator rail only fell by 0.2 V, which still leaves the BEC far above its 9 V minimum.
+Qucs holds the BEC at 5.2 V, both 3.3 V pins at 3.3 V, and the packs at a fixed voltage. The 0.44 A input is typed in by hand. Adding a load does not raise it. The run does not show the BEC's 30 mV of ripple, a hot diode's changing drop, the fuse blowing, or a sag when the actuators pull hard. At 90 A the actuator rail only fell by 0.2 V, which still leaves the BEC far above its 9 V minimum.
 
-The Pico and the LavMicro-U are 0.1 A stand-ins. The CANable's 0.1 A is a stand-in too. The NCS2's 0.4 A is its published top, not a measured running current. The 2.67 Ω and 4 Ω resistors stand in for the two 1N5817 diodes. 10 AWG is the battery-side run only. The short 5 V and 3.3 V branch wires are not drawn yet. The antispark switch does not fully isolate the batteries when it is off. Unplug the XT90 for storage, and disconnect the switch while charging.
+The Pico is a 0.1 A stand-in. The D430's 0.7 A is its published top, not a measured running current. The CANable's 0.1 A is a stand-in too. The NCS2's 0.4 A is its published top, not a measured running current. The 2.67 Ω and 4 Ω resistors stand in for the two 1N5817 diodes. 10 AWG is the battery-side run only. The short 5 V and 3.3 V branch wires are not drawn yet. The antispark switch does not fully isolate the batteries when it is off. Unplug the XT90 for storage, and disconnect the switch while charging.
 
 ## Stairs
 
-The stair camera is the RealSense Depth Module D430 plus a Vision Processor D4 board, Amazon B0BSC5RVWT. The D4 board computes the depth. The closest depth is about 0.1 m at 424×240 and about 0.28 m at 1280×720. The data plug is J2, the lower USB 3.0 socket, and the LavMicro-U comes off the dog so that socket is free. The red wire is cut and lands on the BEC at up to 0.7 A. The BEC's 5.2 V output is inside the camera's 4.75 V to 5.25 V window, so there is no diode. Black and the SuperSpeed pairs stay in the plug. This run still has the LavMicro-U at 0.1 A and does not have the camera. The next run drops that 0.1 A, adds 0.7 A, and raises `mateksys_bec_input` by hand from 0.36 A to 0.44 A. The 5.2 V side becomes 3.274 A, and 5.2 V × 3.274 A is 17.0 W. The BEC's 5 A rating still has room. The camera's return is the Pi USB ground, and its 0.7 A does not come from the Pi's 1.1 A USB budget.
+The stair camera is the RealSense Depth Module D430 plus a Vision Processor D4 board, Amazon B0BSC5RVWT. The D4 board computes the depth. The closest depth is about 0.1 m at 424×240 and about 0.28 m at 1280×720. The data plug is J2, the lower USB 3.0 socket, and the LavMicro-U comes off the dog so that socket is free. The red wire is cut and lands on the BEC at up to 0.7 A. The BEC's 5.2 V output is inside the camera's 4.75 V to 5.25 V window, so there is no diode. Black and the SuperSpeed pairs stay in the plug. The camera is in this circuit at 0.7 A, and `mateksys_bec_input` is 0.44 A. The 5.2 V side is 3.274 A, and 5.2 V × 3.274 A is 17.0 W. The BEC's 5 A rating still has room. The camera's return is the Pi USB ground, and its 0.7 A does not come from the Pi's 1.1 A USB budget. The return through the Pi board is 3.274 A, which is a little over the Pi's 3 A supply figure. It leaves on four jumpers.
 
 ## TODO
 
-- Add the RealSense D430 to this rail and remove the LavMicro-U, then run it again. The camera is chosen. Its red wire is on the BEC at up to 0.7 A, and `mateksys_bec_input` becomes 0.44 A.
 - Calculate the wire lengths and adjust the wires within the simulation to reflect real resistance values
 - Add the pack 1 + to fuse lead, the series link between the two packs, and the 5 V and 3.3 V branch wires as resistors
 - Replace the fuse placeholder resistance if Bussmann's datasheet or a measurement gives a real value
@@ -120,7 +119,7 @@ subcircuit root
   Idc:movidius_ncs2 _net5 _net6 I="0.4A"
   Idc:mks_canable_v2_pro _net5 _net8 I="0.1A"
   R:mks_canable_schottky _net6 _net8 R="4" Temp="26.85" Tc1="0" Tc2="0" Tnom="26.85"
-  Idc:saramonic_lavmicro_u _net5 _net6 I="0.1A"
+  Idc:realsense_d430 _net5 _net6 I="0.7A"
   Idc:b003503 _net5 _net9 I="0.3A"
   Vdc:raspberrypi_3v3_positive _net9 _net5 U="3.3V"
   DC:intelligence_power_rail Temp="26.85" reltol="0.001" abstol="1e-12A" vntol="1e-06V" saveOPs="no" MaxIter="150" saveAll="no" convHelper="none" Solver="CroutLU"
@@ -130,7 +129,7 @@ subcircuit root
   Idc:ads1115 _net5 _net10 I="0.00015A"
   Idc:pico_v1 _net5 _net6 I="0.1A"
   Idc:pico_v1_negative _net5 _net6 I="0.004A"
-  Idc:mateksys_bec_input _net5 _net4 I="0.36A"
+  Idc:mateksys_bec_input _net5 _net4 I="0.44A"
   Idc:raspberrpypi_3v3_negative _net5 _net6 I="0.27A"
 netlist content
      14 Idc instances

@@ -35,7 +35,7 @@
 - Header 20 — GND, one of four returns to the BEC
 - Header 25 — GND, one of four returns to the BEC
 - J1 — upper USB 3.0, NCS2. The red wire is cut
-- J2 — lower USB 3.0, LavMicro-U. The red wire stays in the socket
+- J2 — lower USB 3.0, RealSense D430. The red wire is cut
 - J3 — upper USB 2.0, Pico
 - J4 — lower USB 2.0, CANable. The red wire is cut
 

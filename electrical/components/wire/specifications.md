@@ -14,7 +14,7 @@
 
 - 10 AWG carries the trunk, about 90 A in the combined run
 - 14 AWG carries one actuator branch, 7.5 A working and 11 A peak, and the BEC input
-- A jumper carries a 5.2 V branch, a 3.3 V branch, a sensor ground, or a signal. The 5.2 V return is 2.674 A split across four jumpers, on Pi pins 6, 14, 20, and 25. Even share is 0.67 A each.
+- A jumper carries a 5.2 V branch, a 3.3 V branch, a sensor ground, or a signal. The 5.2 V return is 3.274 A split across four jumpers, on Pi pins 6, 14, 20, and 25. Even share is 0.82 A each.
 
 ## Details
 

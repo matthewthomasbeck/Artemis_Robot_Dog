@@ -17,7 +17,7 @@
 
 ## Details
 
-- The Amazon listing is ASIN B0BSC5RVWT, a third-party bundle of the D430 module, a D4 board, and an I-flat cable. This is the current candidate for seeing stairs. It is not wired yet.
+- The Amazon listing is ASIN B0BSC5RVWT, a third-party bundle of the D430 module, a D4 board, and an I-flat cable. This is the stair camera. The LavMicro-U is off the dog so this board can take J2.
 - Depth: stereo, with a wide infrared projector. The D4 board computes the depth. The module has no RGB sensor.
 - Depth field of view: 87° horizontal by 58° vertical at 1280×720
 - Shutter: global
@@ -30,11 +30,11 @@
 
 ## Pins in use
 
-- USB VBUS — power, 5 V, not connected. If this camera is added, the red wire comes from the Matek BEC. 700 mA does not fit beside the LavMicro-U on the Pi's 1.1 A USB budget. The BEC's 5.2 V output is inside the 4.75 V to 5.25 V window, so there is no diode.
-- USB GND — ground, not connected. If added, it lands on a Pi USB ground.
-- USB D+ — usb, not connected
-- USB D− — usb, not connected
-- USB SuperSpeed — usb, not connected. A Pi 4 USB 3 port is the data plug.
+- USB VBUS — power, 5.2 V from the Matek BEC. The red wire is cut. There is no diode. The BEC output is inside the 4.75 V to 5.25 V window.
+- USB GND — ground, Pi socket J2
+- USB D+ — usb, Pi socket J2
+- USB D− — usb, Pi socket J2
+- USB SuperSpeed — usb, Pi socket J2, the lower USB 3.0 port
 
 ## Connector
 

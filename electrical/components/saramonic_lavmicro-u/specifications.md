@@ -13,7 +13,7 @@
 ## Current
 
 - Typical: not stated
-- Maximum: not stated. It is a class-compliant USB condenser, so it stays on a Pi USB port and keeps its red wire there.
+- Maximum: not stated. It is not fitted. J2 is the RealSense D430.
 
 ## Details
 
@@ -25,11 +25,11 @@
 
 ## Pins in use
 
-- VBUS — power, 5 V, Pi USB port
-- GND — ground, Pi USB port
-- D+ — usb
-- D− — usb
+- VBUS — not connected
+- GND — not connected
+- D+ — not connected
+- D− — not connected
 
 ## Connector
 
-USB-C male on the microphone cable. A USB-C female to USB-A adapter is included for the Pi. The paper manual ships in the box. Saramonic's manuals page has no LavMicro-U file. The PDF listed there as LavMicro Manual is the analog clip-on microphone, not this one.
+USB-C male on the microphone cable. A USB-C female to USB-A adapter is included. The microphone is not plugged in. The paper manual ships in the box. Saramonic's manuals page has no LavMicro-U file. The PDF listed there as LavMicro Manual is the analog clip-on microphone, not this one.

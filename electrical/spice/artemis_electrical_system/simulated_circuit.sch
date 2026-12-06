@@ -31,7 +31,7 @@
   <Idc movidius_ncs2 1 470 490 -102 -26 0 3 "0.4 A" 1>
   <Idc mks_canable_v2_pro 1 770 490 -137 -26 0 3 "0.1 A" 1>
   <R mks_canable_schottky 1 520 460 -26 15 0 0 "4" 1 "26.85" 0 "0.0" 0 "0.0" 0 "26.85" 0 "european" 0>
-  <Idc saramonic_lavmicro_u 1 630 410 -143 -26 0 3 "0.1 A" 1>
+  <Idc realsense_d430 1 630 410 -143 -26 0 3 "0.7 A" 1>
   <Idc b003503 1 870 410 -26 -48 0 2 "0.3 A" 1>
   <Vdc raspberrypi_3v3_positive 1 870 440 -26 18 0 0 "3.3 V" 1>
   <Vdc pico_3v3_positive 1 550 670 -26 18 0 0 "3.3 V" 1>
@@ -40,7 +40,7 @@
   <Idc ads1115 1 550 570 -26 -48 0 2 "0.00015 A" 1>
   <Idc pico_v1 1 360 640 -59 -26 0 3 "0.1 A" 1>
   <Idc pico_v1_negative 1 500 640 -116 -26 0 3 "0.004 A" 1>
-  <Idc mateksys_bec_input 1 180 370 -26 18 0 0 "0.36 A" 1>
+  <Idc mateksys_bec_input 1 180 370 -26 18 0 0 "0.44 A" 1>
   <Idc raspberrpypi_3v3_negative 1 820 410 -168 -26 0 3 "0.27 A" 1>
   <.DC artemis_electrical_system 1 750 130 0 31 0 0 "26.85" 0 "0.001" 0 "1 pA" 0 "1 uV" 0 "no" 0 "150" 0 "no" 0 "none" 0 "CroutLU" 0>
   <Idc edulite05_1 1 1110 250 -26 -48 0 2 "7.5 A" 1>
