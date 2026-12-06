@@ -30,4 +30,4 @@ The same check is then run on the stair. The foot path has to clear an 8 in rise
 
 ## research
 
-A missing figure is written as "not stated." Hip distances are the front-to-back and side-to-side spans of the abduction hips. The flexion hips sit farther out by the abduction link. Joint figures are torques.
+The dogs are in `robot_dogs/`: `artemis/`, `spot/`, `anymal-2016/`, `anymal-b/`, `anymal-c/`, `anymal-d/`, `go-2/`, `cheetah-3/`, and `cheetah-mini/`. Each folder carries `specifications.md`. A missing figure is written as "not stated." Hip distances are the front-to-back and side-to-side spans of the abduction hips. The flexion hips sit farther out by the abduction link. Joint figures are torques.
