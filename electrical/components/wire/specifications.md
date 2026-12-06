@@ -13,8 +13,8 @@
 ## Current
 
 - 10 AWG carries the trunk, about 90 A in the combined run
-- 14 AWG carries one actuator branch, 7.5 A working and 11 A peak, the BEC input, and the return from Pi pin 6
-- A jumper carries a 5.2 V branch, a 3.3 V branch, a sensor ground, or a signal. The recorded 5.2 V branches are each under 2 A. Pi pin 6 carries the whole 5.2 V return, 2.674 A, which is past the listing.
+- 14 AWG carries one actuator branch, 7.5 A working and 11 A peak, and the BEC input
+- A jumper carries a 5.2 V branch, a 3.3 V branch, a sensor ground, or a signal. The 5.2 V return is 2.674 A split across four jumpers, on Pi pins 6, 14, 20, and 25. Even share is 0.67 A each.
 
 ## Details
 
@@ -31,7 +31,8 @@ Colors on hand:
 - 10 AWG red — VBAT+ trunk, and the short lead from pack 1 + to the fuse
 - 10 AWG black — the return trunk, and the series link from pack 1 − to pack 2 +
 - 14 AWG red — one actuator positive, and the BEC input
-- 14 AWG black — one actuator return, the BEC ground on the battery side, and Pi pin 6 back to the BEC
+- 14 AWG black — one actuator return, and the BEC ground on the battery side
+- Jumper black — Pi pins 6, 14, 20, and 25 back to the BEC, the LD19 ground, and the TF-Luna ground
 - Jumper red — 5.2 V from the BEC output, including the runs after the two diodes
 - Jumper blue — 3.3 V from the Pi and from the Pico
 - Jumper black — LD19 ground to Pico pin 3, and TF-Luna ground to Pico pin 13

@@ -37,10 +37,13 @@ Battery positive and the return. The switch MOSFETs open the positive. The negat
 
 Sockets, with the header up and the ports facing you: J1 upper USB 3.0 is the NCS2, J2 lower USB 3.0 is the LavMicro-U, J3 upper USB 2.0 is the Pico, J4 lower USB 2.0 is the CANable. The LavMicro-U keeps its whole plug, red included, in J2. That red is the Pi's USB 5 V, fed by the jumper on pin 2.
 
-Pi pin 6 carries the whole 5.2 V return, 2.674 A, so that one wire stays 14 AWG. The lidar grounds are under 2 A.
+The 5.2 V return is 2.674 A. It leaves the Pi on four ground pins, each on its own jumper. Pin 9 stays the MLX90640 ground. The lidar grounds are under 2 A.
 
 ```
-[BEC GND]-{14 black}-[Pi pin 6]
+[BEC GND]~{black}~[Pi pin 6]
+[BEC GND]~{black}~[Pi pin 14]
+[BEC GND]~{black}~[Pi pin 20]
+[BEC GND]~{black}~[Pi pin 25]
 [LD19 GND]~{black}~[Pico pin 3]
 [TF-Luna GND]~{black}~[Pico pin 13]
 ```

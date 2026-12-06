@@ -29,8 +29,11 @@
 - Header 2 — 5V, from the BEC
 - Header 3 — GPIO2, SDA, MLX90640, I2C1
 - Header 5 — GPIO3, SCL, MLX90640, I2C1
-- Header 6 — GND, ground
+- Header 6 — GND, one of four returns to the BEC
 - Header 9 — GND, MLX90640
+- Header 14 — GND, one of four returns to the BEC
+- Header 20 — GND, one of four returns to the BEC
+- Header 25 — GND, one of four returns to the BEC
 - J1 — upper USB 3.0, NCS2. The red wire is cut
 - J2 — lower USB 3.0, LavMicro-U. The red wire stays in the socket
 - J3 — upper USB 2.0, Pico
