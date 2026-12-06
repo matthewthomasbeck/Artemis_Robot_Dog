@@ -13,6 +13,10 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ROOT = os.path.join(REPO, "mechanical", "research", "robot_dogs")
 
 
+def mm(v):
+    return "{:.2f}".format(v).rstrip("0").rstrip(".")
+
+
 def solve(H, D, L1, L2):
     r = D / 2.0
     h = H - r
@@ -54,14 +58,14 @@ def draw(dog, H, D, L1, L2, height_about, links_about, out_pdf):
 
     # standing-height line, tangent to the top of the actuator
     ax.plot([-r - 18, r + 28], [H, H], color="#111", lw=0.9)
-    ax.text(r + 32, H, "standing height\n{}{:.0f} mm".format(about_h, H), ha="left", va="center", fontsize=8)
+    ax.text(r + 32, H, "standing height\n{}{} mm".format(about_h, mm(H)), ha="left", va="center", fontsize=8)
 
     # actuator, hip at its center, top of the case on the standing height
     ax.add_patch(Circle((0, h), r, fill=False, ec="#111", lw=1.3, zorder=3))
     ax.plot([0, 0], [h, H], color="#111", lw=0.7)
     ax.plot(0, h, marker="+", color="#111", ms=8, mew=1.0, zorder=4)
     ax.annotate(
-        "radius {:.0f} mm".format(r),
+        "radius {} mm".format(mm(r)),
         xy=(0, (h + H) / 2.0),
         xytext=(r + 10, h + r * 0.35),
         fontsize=8,
@@ -77,23 +81,42 @@ def draw(dog, H, D, L1, L2, height_about, links_about, out_pdf):
     ax.plot([xk], [zk], "o", color="#111", ms=5, zorder=4)
     ax.plot([0], [0], "o", color="#111", ms=5, zorder=4)
 
-    # link labels, outside the triangle
-    ax.text(
-        xk * 0.55 + 14,
-        (h + zk) / 2.0 + 6,
-        "thigh\n{}{:.0f} mm".format(about_L, L1),
-        fontsize=8,
-        ha="left",
-        va="center",
-    )
-    ax.text(
-        xk * 0.48 + 16,
-        zk * 0.45,
-        "calf\n{}{:.0f} mm".format(about_L, L2),
-        fontsize=8,
-        ha="left",
-        va="center",
-    )
+    # A deeply folded leg lies almost on the ground, so its labels sit above the links.
+    folded = hip_deg > 60
+    if folded:
+        ax.text(
+            xk * 0.62,
+            h + 0.62 * (zk - h) + 8,
+            "thigh\n{}{} mm".format(about_L, mm(L1)),
+            fontsize=8,
+            ha="center",
+            va="bottom",
+        )
+        ax.text(
+            xk * 0.40,
+            zk * 0.40 + 10,
+            "calf\n{}{} mm".format(about_L, mm(L2)),
+            fontsize=8,
+            ha="center",
+            va="bottom",
+        )
+    else:
+        ax.text(
+            xk * 0.55 + 14,
+            (h + zk) / 2.0 + 6,
+            "thigh\n{}{} mm".format(about_L, mm(L1)),
+            fontsize=8,
+            ha="left",
+            va="center",
+        )
+        ax.text(
+            xk * 0.48 + 16,
+            zk * 0.45,
+            "calf\n{}{} mm".format(about_L, mm(L2)),
+            fontsize=8,
+            ha="left",
+            va="center",
+        )
 
     # short arc from straight down to the thigh. theta2 must be above theta1
     # or Matplotlib sweeps the long way around.
@@ -110,25 +133,35 @@ def draw(dog, H, D, L1, L2, height_about, links_about, out_pdf):
             lw=0.9,
         )
     )
-    t = 0.34
-    px = t * xk
-    py = h + t * (zk - h)
-    nx = -(zk - h) / L1
-    ny = xk / L1
-    ax.text(
-        px + 26 * nx,
-        py + 26 * ny,
-        "hip {}{:.0f}°\nfrom vertical".format(about_derived, hip_deg),
-        fontsize=8,
-        ha="left",
-        va="center",
-    )
+    if folded:
+        ax.text(
+            xk * 0.36,
+            h + 0.36 * (zk - h) - 12,
+            "hip {}{:.0f}°\nfrom vertical".format(about_derived, hip_deg),
+            fontsize=8,
+            ha="left",
+            va="top",
+        )
+    else:
+        t = 0.34
+        px = t * xk
+        py = h + t * (zk - h)
+        nx = -(zk - h) / L1
+        ny = xk / L1
+        ax.text(
+            px + 26 * nx,
+            py + 26 * ny,
+            "hip {}{:.0f}°\nfrom vertical".format(about_derived, hip_deg),
+            fontsize=8,
+            ha="left",
+            va="center",
+        )
 
     # knee angle inside the triangle
     to_hip = math.degrees(math.atan2(h - zk, -xk))
     to_foot = math.degrees(math.atan2(-zk, -xk))
     # CCW sweep inside the triangle runs from to_hip up across 180 to to_foot
-    k_r = 36
+    k_r = 22 if folded else 36
     ax.add_patch(
         Arc(
             (xk, zk),
@@ -140,17 +173,27 @@ def draw(dog, H, D, L1, L2, height_about, links_about, out_pdf):
             lw=0.9,
         )
     )
-    ax.text(
-        xk - k_r - 8,
-        zk,
-        "knee {}{:.0f}°\nbetween links".format(about_derived, knee_deg),
-        fontsize=8,
-        ha="right",
-        va="center",
-    )
+    if folded:
+        ax.text(
+            xk,
+            zk + 12,
+            "knee {}{:.0f}°\nbetween links".format(about_derived, knee_deg),
+            fontsize=8,
+            ha="center",
+            va="bottom",
+        )
+    else:
+        ax.text(
+            xk - k_r - 8,
+            zk,
+            "knee {}{:.0f}°\nbetween links".format(about_derived, knee_deg),
+            fontsize=8,
+            ha="right",
+            va="center",
+        )
 
-    dim_v(ax, -r - 28, 0, h, "hip axis  {}{:.0f} mm".format(about_derived, h))
-    dim_v(ax, -r - 78, 0, H, "standing  {}{:.0f} mm".format(about_h, H))
+    dim_v(ax, -r - 28, 0, h, "hip axis  {}{} mm".format(about_derived, mm(h)))
+    dim_v(ax, -r - 78, 0, H, "standing  {}{} mm".format(about_h, mm(H)))
 
     ax.text(8, 10, "foot", fontsize=8, ha="left", va="bottom")
     ax.text(xk + 6, zk, "knee", fontsize=8, ha="left", va="center")
@@ -199,4 +242,24 @@ draw(
     height_about=True,
     links_about=False,
     out_pdf=os.path.join(ROOT, "cheetah-mini", "leg_diagram-side_profile.pdf"),
+)
+draw(
+    "go-2",
+    H=400,
+    D=96.5,
+    L1=213,
+    L2=213,
+    height_about=False,
+    links_about=False,
+    out_pdf=os.path.join(ROOT, "go-2", "leg_diagram-side_profile.pdf"),
+)
+draw(
+    "cheetah-3",
+    H=200,
+    D=96,
+    L1=340,
+    L2=340,
+    height_about=False,
+    links_about=False,
+    out_pdf=os.path.join(ROOT, "cheetah-3", "leg_diagram-side_profile.pdf"),
 )

@@ -14,8 +14,8 @@
 ## Actuator specifications
 
 - Weight: 242 g, ±3 g
-- Length: not stated
-- Diameter: not stated
+- Length: 47.3 mm
+- Diameter: 46.3 mm
 - Hip torque: 6 N·m peak, 1.8 N·m at 100 rpm. Reduction 9:1. Same actuator at the hip and the knee.
 - Hip rotational speed: 430 rpm no load, ±10%
 - Knee torque: same as the hip

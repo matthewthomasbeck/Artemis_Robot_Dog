@@ -13,9 +13,9 @@
 
 ## Actuator specifications
 
-- Weight: not stated
-- Length: not stated
-- Diameter: not stated
+- Weight: 530 g
+- Length: 42.33 mm
+- Diameter: 96.5 mm
 - Hip torque: 23.7 N·m at the thigh in description-1.pdf. The abduction joint is also 23.7 N·m. description-0.pdf says about 45 N·m for the largest joint motor, and the twelve motors differ.
 - Hip rotational speed: 30.1 rad/s (287 rpm) in description-1.pdf, at the thigh and at the abduction joint
 - Knee torque: 35.55 N·m in description-1.pdf

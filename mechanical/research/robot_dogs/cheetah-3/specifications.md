@@ -13,9 +13,9 @@
 
 ## Actuator specifications
 
-- Weight: not stated
-- Length: not stated
-- Diameter: not stated
+- Weight: 480 g
+- Length: 40 mm
+- Diameter: 96 mm
 - Hip torque: 230 N·m after a 7.67:1 planetary reduction, in description-0.pdf
 - Hip rotational speed: 21 rad/s (201 rpm), in description-0.pdf
 - Knee torque: the knee adds a 1.15 chain on top of the 7.67:1 planetary, in description-0.pdf. A separate knee torque is not stated.
