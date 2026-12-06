@@ -63,7 +63,7 @@ The Pico and the LavMicro-U are 0.1 A stand-ins. The CANable's 0.1 A is a stand-
 The 5.2 V positives come from the BEC's output pin. The grounds of the sensors and the USB devices land on the Pi or the Pico, and those two boards carry that ground back to the BEC negative. One ground path. A second ground from the same device to the battery makes a loop.
 
 - Pi: 5 V and ground both land on the BEC. Header pin 2 is 5 V and header pin 6 is ground. This ground is the one the USB sockets use.
-- LavMicro-U: the whole plug stays in a Pi USB port. Its red wire is the Pi's USB 5 V, which is the BEC output passed through. Leave it in the plug. Do not also tie an outside 5.2 V wire onto that USB 5 V pin.
+- D430: cut the red wire and land it on the BEC positive. Leave black and the SuperSpeed pairs in the Pi USB plug on J2. There is no diode. The LavMicro-U is off the dog. This run still feeds that microphone at 0.1 A.
 - NCS2 and Pico: cut the red wire and land it on the BEC positive. Leave black, green, and white in the Pi USB plug. The Pico's red wire is pin 40, VBUS.
 - CANable: cut the red wire, run it through a 1N5817 with the stripe toward the CANable, and land the other end of the diode on the BEC positive. Leave black, green, and white in the Pi USB plug.
 - LD19: P5V to the BEC positive, with no diode. GND and PWM to Pico pin 3. Tx to Pico GP1, pin 2.
@@ -71,24 +71,24 @@ The 5.2 V positives come from the BEC's output pin. The grounds of the sensors a
 - Arducam: the ribbon. Power is the Pi's 3.3 V pin, ground is a Pi GND pin.
 - MLX90640: VDD on Pi header pin 1, GND on header pin 9, SDA on header pin 3, SCL on header pin 5. Header pins 3 and 5 already pull the bus up. Pico GP14, GP15, and pin 18 are not used.
 - MPU6050 and ADS1115: VDD on Pico pin 36, GND on Pico pin 38, SDA on GP4, SCL on GP5. Each ADS1115 input has one FSR402 from pin 36 and a 10 kΩ to pin 38.
-- USB sockets, header up and the ports facing you: J1 upper USB 3.0 is the NCS2, J2 lower USB 3.0 is the LavMicro-U, J3 upper USB 2.0 is the Pico, J4 lower USB 2.0 is the CANable.
+- USB sockets, header up and the ports facing you: J1 upper USB 3.0 is the NCS2, J2 lower USB 3.0 is the D430, J3 upper USB 2.0 is the Pico, J4 lower USB 2.0 is the CANable. Revision A of the sheet still shows the LavMicro-U in J2.
 
 The TF-Luna's +5V pin and its TXD pin are different wires. TXD is a 3.3 V UART output, including while the sensor is powered from the BEC. Idle, that wire sits at about 3.3 V, which is what Pico GP9 is built to receive. The 5.2 V rail does not travel down TXD. The LD19 Tx pin is the same kind of 3.3 V output into GP1. A Pico GPIO is not 5 V tolerant, so the 5 V wire has to stay on the power pin. Landing +5V on GP9 would destroy that pin. The signal wire does not do that. The USB green and white wires are data, not 5 V, and they stay in the Pi plug.
 
-The trunk that carries about 90 A is the 10 AWG 200°C silicone copper. Red is VBAT+. Black is the return, and black is also the series link from pack 1 − to pack 2 +. Each actuator branch, the BEC input, and the BEC ground on the battery side are 14 AWG 200°C silicone copper, red on the positive and black on the return. The 5.2 V return is 2.674 A and leaves on four jumpers, Pi pins 6, 14, 20, and 25. Pin 9 stays the MLX90640 ground. The 5.2 V branches, the 3.3 V branches, and the lidar grounds are the XINGYHENG 24 AWG tinned-copper jumpers, ASIN B07S62XN5M, rated 2 A and 25 V, each 200 mm. Jumper red is 5.2 V, blue is 3.3 V, and black is a lidar ground. CAN_H and SCL are jumper yellow. CAN_L and SDA are jumper white. The jumpers stay off the battery trunk. Silicone lengths are not measured. A signal wire never shares a conductor with a power pin.
+The trunk that carries about 90 A is the 10 AWG 200°C silicone copper. Red is VBAT+. Black is the return, and black is also the series link from pack 1 − to pack 2 +. Each actuator branch, the BEC input, and the BEC ground on the battery side are 14 AWG 200°C silicone copper, red on the positive and black on the return. The 5.2 V return in this run is 2.674 A and leaves on four jumpers, Pi pins 6, 14, 20, and 25. With the LavMicro-U removed and the D430 added it is 3.274 A. Pin 9 stays the MLX90640 ground. The 5.2 V branches, the 3.3 V branches, and the lidar grounds are the XINGYHENG 24 AWG tinned-copper jumpers, ASIN B07S62XN5M, rated 2 A and 25 V, each 200 mm. Jumper red is 5.2 V, blue is 3.3 V, and black is a lidar ground. CAN_H and SCL are jumper yellow. CAN_L and SDA are jumper white. The jumpers stay off the battery trunk. Silicone lengths are not measured. A signal wire never shares a conductor with a power pin.
 
 ## Stairs
 
-The robot still needs a way to see stairs so the gait model can be trained to walk up them. The current best option is the RealSense Depth Module D430 plus a Vision Processor D4 board, Amazon B0BSC5RVWT. The D4 board computes the depth. The closest depth is about 0.1 m at 424×240 and about 0.28 m at 1280×720. It is not on this diagram. If it is added, its red wire comes from the BEC at up to 0.7 A, and `mateksys_bec_input` is raised by hand. The BEC's 5 A rating still has room.
+The stair camera is the RealSense Depth Module D430 plus a Vision Processor D4 board, Amazon B0BSC5RVWT. The D4 board computes the depth. The closest depth is about 0.1 m at 424×240 and about 0.28 m at 1280×720. The data plug is J2, the lower USB 3.0 socket, and the LavMicro-U comes off the dog so that socket is free. The red wire is cut and lands on the BEC at up to 0.7 A. The BEC's 5.2 V output is inside the camera's 4.75 V to 5.25 V window, so there is no diode. Black and the SuperSpeed pairs stay in the plug. This run still has the LavMicro-U at 0.1 A and does not have the camera. The next run drops that 0.1 A, adds 0.7 A, and raises `mateksys_bec_input` by hand from 0.36 A to 0.44 A. The 5.2 V side becomes 3.274 A, and 5.2 V × 3.274 A is 17.0 W. The BEC's 5 A rating still has room. The camera's return is the Pi USB ground, and its 0.7 A does not come from the Pi's 1.1 A USB budget.
 
 ## TODO
 
-- Choose how the robot sees stairs, and add that camera to this diagram only after the choice is settled. The current best option is the RealSense D430 bundle above.
+- Add the RealSense D430 to this diagram and remove the LavMicro-U, then run it again. The camera is chosen. Its red wire is on the BEC at up to 0.7 A, and `mateksys_bec_input` becomes 0.44 A.
 - Measure every run and put its length into the simulation as a resistance. The gauges are the wires in `components/wire`. The 15 cm trunk in this run is still a stand-in.
 - Add the pack 1 + to fuse lead, the series link between the two packs, and those branch wires as resistors
 - Buy two 1N5817 diodes. One is `tfluna_schottky`, stripe toward the TF-Luna. The other is `mks_canable_schottky`, stripe toward the CANable.
 - Replace the fuse placeholder resistance if Bussmann's datasheet or a measurement gives a real value
-- Replace the Pico, CANable, and LavMicro-U stand-in currents if a measured or published maximum turns up
+- Replace the Pico and CANable stand-in currents if a measured or published maximum turns up
 - Replace the two diode resistors with the 1N5817's measured forward drop at 0.15 A and 0.1 A
 - Add the Pi peripherals, the Pico peripherals, and the actuator CAN wiring when those signals are ready. This power run does not include them.
 - Add a capacitor only if a later run shows the BEC input falling toward 9 V. This run does not.

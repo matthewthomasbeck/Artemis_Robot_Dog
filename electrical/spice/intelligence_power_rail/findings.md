@@ -77,15 +77,15 @@ The Pico and the LavMicro-U are 0.1 A stand-ins. The CANable's 0.1 A is a stand-
 
 ## Stairs
 
-The robot still needs a way to see stairs so the gait model can be trained to walk up them. The current best option is the RealSense Depth Module D430 plus a Vision Processor D4 board, Amazon B0BSC5RVWT. The D4 board computes the depth. The closest depth is about 0.1 m at 424×240 and about 0.28 m at 1280×720. It is not on this rail. If it is added, its red wire comes from the BEC at up to 0.7 A, and `mateksys_bec_input` is raised by hand. The BEC's 5 A rating still has room.
+The stair camera is the RealSense Depth Module D430 plus a Vision Processor D4 board, Amazon B0BSC5RVWT. The D4 board computes the depth. The closest depth is about 0.1 m at 424×240 and about 0.28 m at 1280×720. The data plug is J2, the lower USB 3.0 socket, and the LavMicro-U comes off the dog so that socket is free. The red wire is cut and lands on the BEC at up to 0.7 A. The BEC's 5.2 V output is inside the camera's 4.75 V to 5.25 V window, so there is no diode. Black and the SuperSpeed pairs stay in the plug. This run still has the LavMicro-U at 0.1 A and does not have the camera. The next run drops that 0.1 A, adds 0.7 A, and raises `mateksys_bec_input` by hand from 0.36 A to 0.44 A. The 5.2 V side becomes 3.274 A, and 5.2 V × 3.274 A is 17.0 W. The BEC's 5 A rating still has room. The camera's return is the Pi USB ground, and its 0.7 A does not come from the Pi's 1.1 A USB budget.
 
 ## TODO
 
-- Choose how the robot sees stairs, and add that camera to this rail only after the choice is settled. The current best option is the RealSense D430 bundle above.
+- Add the RealSense D430 to this rail and remove the LavMicro-U, then run it again. The camera is chosen. Its red wire is on the BEC at up to 0.7 A, and `mateksys_bec_input` becomes 0.44 A.
 - Calculate the wire lengths and adjust the wires within the simulation to reflect real resistance values
 - Add the pack 1 + to fuse lead, the series link between the two packs, and the 5 V and 3.3 V branch wires as resistors
 - Replace the fuse placeholder resistance if Bussmann's datasheet or a measurement gives a real value
-- Replace the Pico, CANable, and LavMicro-U stand-in currents if a measured or published maximum turns up
+- Replace the Pico and CANable stand-in currents if a measured or published maximum turns up
 - Replace the two diode resistors with the 1N5817's measured forward drop at 0.15 A and 0.1 A
 - Raise `mateksys_bec_input` by hand whenever a load is added. At 88% it is output power divided by pack voltage.
 - In the combined simulation, check the BEC input while the actuators pull 90 A, and add a capacitor only if that input falls toward 9 V
