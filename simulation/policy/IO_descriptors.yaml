@@ -1,0 +1,49 @@
+# Generated from mechanical/description/contract.yaml.
+# A finished training run replaces the model and must keep this order.
+observations:
+- name: joint_pos
+  size: 12
+  units: rad
+  scale: 1.0
+  names: &id001
+  - FL_hip_joint
+  - FL_thigh_joint
+  - FL_calf_joint
+  - FR_hip_joint
+  - FR_thigh_joint
+  - FR_calf_joint
+  - RL_hip_joint
+  - RL_thigh_joint
+  - RL_calf_joint
+  - RR_hip_joint
+  - RR_thigh_joint
+  - RR_calf_joint
+- name: joint_vel
+  size: 12
+  units: rad/s
+  scale: 1.0
+  names: *id001
+- name: base_lin_acc
+  size: 3
+  units: m/s^2
+  scale: 1.0
+  frame: base_link
+- name: base_ang_vel
+  size: 3
+  units: rad/s
+  scale: 1.0
+  frame: base_link
+- name: foot_voltage
+  size: 4
+  units: V
+  scale: 1.0
+  names:
+  - FL
+  - FR
+  - RL
+  - RR
+actions:
+- name: joint_pos_target
+  units: rad
+  names: *id001
+  scale: 1.0

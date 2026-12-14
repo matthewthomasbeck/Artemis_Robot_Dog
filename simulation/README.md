@@ -16,12 +16,12 @@ This folder holds the Isaac Lab PPO task. Training runs many dogs in parallel, w
 
 ## policy
 
-This folder holds the exported policy that `embedded/onboard/` loads. A finished run places the deployed model here, with `IO_descriptors.yaml` and `env.yaml`. The descriptor fixes observation order, the twelve joint targets, scales, and joint names. `env.yaml` fixes the control rate, the gains, and the actuator limits.
+This folder holds the exported policy that `embedded/pi/` loads. A finished run places the deployed model here, with `IO_descriptors.yaml` and `env.yaml`. The descriptor fixes observation order, the twelve joint targets, scales, and joint names. `env.yaml` fixes the control rate, the gains, and the actuator limits.
 
 ## ros2
 
-This folder holds the Isaac Sim side of the ROS 2 graph. After a policy is exported, Isaac Sim publishes joint state and accepts joint commands on the same topics as `embedded/onboard/`. The policy runs at the rate stored in `env.yaml`. This is the check that the simulated dog and the Pi present one graph.
+This folder holds the Isaac Sim side of the ROS 2 graph. After a policy is exported, Isaac Sim publishes joint state and accepts joint commands on the same topics as `embedded/pi/`. The policy runs at the rate stored in `env.yaml`. This is the check that the simulated dog and the Pi present one graph.
 
 ## relationships
 
-`robot/` is generated from `mechanical/description/`. `actuators/` takes its numbers from `electrical/components/`. `sensors/` follows the packet from `embedded/firmware/`. `embedded/onboard/` loads `policy/` and speaks the topics wired in `ros2/`. The gait adjustment model remains in `embedded/`. This folder trains the stair-climbing policy.
+`robot/` is generated from `mechanical/description/`. `actuators/` takes its numbers from `electrical/components/`. `sensors/` follows the packet from `embedded/firmware/`. `embedded/pi/` loads `policy/` and speaks the topics wired in `ros2/`. The gait adjustment model remains in `embedded/`. This folder trains the stair-climbing policy.
