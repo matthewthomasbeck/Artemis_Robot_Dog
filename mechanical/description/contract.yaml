@@ -1,0 +1,212 @@
+# Shared names for the URDF, the Pi, and Isaac Lab.
+# scripts/mechanical/write_urdf.py and scripts/simulation/write_policy_contract.py
+# regenerate the URDF and the policy files from this one.
+# A null value is unmeasured. Placeholder numbers exist only so a tree can load.
+
+ros:
+  distro: jazzy
+  joint_message: sensor_msgs/JointState
+
+topics:
+  joint_states: /artemis/joint_states
+  joint_command: /artemis/joint_command
+  imu: /artemis/imu
+  feet: /artemis/feet
+  range: /artemis/range
+  scan: /artemis/scan
+  thermal_image: /artemis/thermal/image
+  thermal_info: /artemis/thermal/camera_info
+  depth_image: /artemis/depth/image
+  depth_info: /artemis/depth/camera_info
+  camera_image: /artemis/camera/image
+  camera_info: /artemis/camera/camera_info
+
+rates:
+  control_hz: 50
+  joint_state_hz: 100
+  snap_hz: 50
+  ads_sps: 128
+  thermal_hz: 8
+  depth_hz: 30
+  camera_hz: 30
+  scan_hz: 10
+
+# X forward, Y left, Z up. Zero is the calibration pose: thigh and calf
+# hanging straight down, calf in line with the thigh, foot under the hip.
+# hip: right-hand about +X. Positive moves the foot to the robot's left.
+# thigh: right-hand about +Y. Positive swings the foot forward.
+# calf: right-hand about +Y. Positive swings the foot forward relative to the thigh.
+# A dog bend, foot back under the hip, is a negative calf angle.
+legs:
+  order: [FL, FR, RL, RR]
+  chain:
+    - suffix: hip
+      role: abduction
+      axis: [1, 0, 0]
+    - suffix: thigh
+      role: flexion
+      axis: [0, 1, 0]
+    - suffix: calf
+      role: knee
+      axis: [0, 1, 0]
+
+geometry:
+  # Locked. Front-to-back span of the abduction hips, the stair diagonal.
+  hip_spacing_x_m: 0.345
+  hip_spacing_y_m: null
+  abduction_link_m: null
+  thigh_length_m: null
+  calf_length_m: null
+  length_candidates_m: [0.1768, 0.2799, 0.5869]
+  # Stand-ins so robot_state_publisher can load a tree. Not a chosen design.
+  # The medium length is the research note's reasonable candidate.
+  placeholder:
+    hip_spacing_y_m: 0.2
+    abduction_link_m: 0.04
+    thigh_length_m: 0.2799
+    calf_length_m: 0.2799
+
+joints:
+  angle_limit_rad: null
+  placeholder_angle_limit_rad: 3.141593
+
+inertia:
+  from_cad: false
+  actuator_mass_kg: 0.242
+  placeholder_base_mass_kg: 1.0
+  placeholder_foot_mass_kg: 0.02
+  placeholder_sensor_mass_kg: 0.01
+  placeholder_inertia: 0.001
+
+actuator:
+  # Shaft numbers, after the 9:1 reduction. Do not multiply by the ratio again.
+  effort_limit_nm: 6.0
+  continuous_torque_nm: 1.8
+  continuous_speed_rpm: 100
+  no_load_rpm: 430
+  no_load_tolerance: 0.10
+  torque_constant_nm_per_a: 0.94
+  phase_current_peak_a: 11.0
+  gear_ratio: 9
+  encoder_bits: 14
+  can_bitrate: 1000000
+  can_interface: can0
+  status_period_s: 0.01
+  # Position loop gains and the command delay are not in the manual.
+  stiffness: null
+  damping: null
+  command_delay_s: null
+  # Isaac Sim subscribes to position on joint_command. The CAN frame is still unwritten.
+  command: position_rad
+  can_codec: unwritten
+
+# Observation the stair policy reads, in this order. Scales are 1.
+# Absolute radians, not an offset from the crouch.
+observation:
+  - name: joint_pos
+    size: 12
+    units: rad
+  - name: joint_vel
+    size: 12
+    units: rad/s
+  - name: base_lin_acc
+    size: 3
+    units: m/s^2
+    frame: base_link
+  - name: base_ang_vel
+    size: 3
+    units: rad/s
+    frame: base_link
+  - name: foot_voltage
+    size: 4
+    units: V
+
+action:
+  name: joint_pos_target
+  units: rad
+  # Hold and the Isaac initial pose. Calibration pose, leg straight down.
+  default_joint_pos_rad: 0.0
+
+# Specific force in the packet is in g. Both sides multiply by this,
+# which is Isaac Lab's default gravity.
+gravity_m_s2: 9.81
+
+firmware:
+  version: "0.1.0"
+  # One line per round. LD19 stays a separate line because it is a stream.
+  snap: "SNAP <ms> <seq> <ax_g> <ay_g> <az_g> <gx_dps> <gy_dps> <gz_dps> <temp_c> <v0> <v1> <v2> <v3> <mask> <dist_cm> <strength> <tfl_temp_c>"
+  ldp: "LDP <ms> <94 hex chars>"
+
+feet:
+  # FS1 is AIN0, FS2 is AIN1, FS3 is AIN2, FS4 is AIN3.
+  # Which corner each channel is has not been wired. This is the order to solder.
+  order: [FL, FR, RL, RR]
+  pressed_voltage: null
+  open_voltage: 0.0
+
+sensors:
+  imu:
+    link: imu_link
+    joint: imu_joint
+    topic: imu
+    in_policy: true
+    extrinsics: unmeasured
+    accel_range_g: 8
+    gyro_range_dps: 1000
+  thermal:
+    link: thermal_link
+    joint: thermal_joint
+    topic: thermal_image
+    in_policy: false
+    extrinsics: unmeasured
+    width: 32
+    height: 24
+    encoding: mono16
+    unit: tenths_c
+    horizontal_fov_deg: 110
+    vertical_fov_deg: 75
+  depth:
+    link: depth_link
+    joint: depth_joint
+    topic: depth_image
+    in_policy: false
+    extrinsics: unmeasured
+    width: 848
+    height: 480
+    encoding: 16UC1
+    unit: mm
+    horizontal_fov_deg: 87
+    vertical_fov_deg: 58
+    range_min_m: 0.195
+    range_max_m: 10.0
+  camera:
+    link: camera_link
+    joint: camera_joint
+    topic: camera_image
+    in_policy: false
+    extrinsics: unmeasured
+    width: 1280
+    height: 720
+    encoding: rgb8
+    horizontal_fov_deg: 100
+    vertical_fov_deg: null
+  lidar:
+    link: lidar_link
+    joint: lidar_joint
+    topic: scan
+    in_policy: false
+    extrinsics: unmeasured
+    front_deg: null
+    clockwise: null
+  tfluna:
+    link: tfluna_link
+    joint: tfluna_joint
+    topic: range
+    in_policy: false
+    extrinsics: unmeasured
+    range_min_m: null
+    range_max_m: null
+
+inference:
+  device: movidius_ncs2
+  openvino_device: MYRIAD
