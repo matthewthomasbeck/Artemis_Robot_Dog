@@ -1,0 +1,10 @@
+<launch>
+  <!-- Same processes as hardware. Drivers stay closed until use_mock is read. -->
+  <node pkg="artemis_onboard" exec="pico_link" output="screen"/>
+  <node pkg="artemis_onboard" exec="actuators" output="screen"/>
+  <node pkg="artemis_onboard" exec="cameras" output="screen"/>
+  <node pkg="artemis_onboard" exec="control" output="screen"/>
+  <node pkg="robot_state_publisher" exec="robot_state_publisher" output="screen">
+    <remap from="/joint_states" to="/artemis/joint_states"/>
+  </node>
+</launch>
