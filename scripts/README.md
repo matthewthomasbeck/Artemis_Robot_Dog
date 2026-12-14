@@ -1,6 +1,6 @@
 ## embedded
 
-This folder holds scripts for the robot. They serve `embedded/onboard/` and `embedded/firmware/`, and they stay here so the software that runs on the Pi and the Pico stays in `embedded/`.
+This folder holds scripts for the robot. They serve `embedded/pi/`, `embedded/onboard/`, and `embedded/firmware/`, and they stay here so the software that runs on the Pi and the Pico stays in `embedded/`.
 
 ## inference
 
