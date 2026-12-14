@@ -1,0 +1,9 @@
+# Paths for this machine. Joint names, topics, rates, and sensor frames
+# stay in mechanical/description/contract.yaml. This file does not repeat them.
+
+contract: mechanical/description/contract.yaml
+urdf: mechanical/description/urdf/artemis.urdf
+policy_dir: simulation/policy
+pico_port: /dev/serial/by-id/usb-Raspberry_Pi_Pico
+can_interface: can0
+use_mock: false
