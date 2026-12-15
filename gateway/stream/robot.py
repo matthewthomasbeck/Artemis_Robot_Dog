@@ -1,12 +1,16 @@
 """LAN link to embedded/onboard.
 
-The robot pushes one regular frame here and accepts one command back.
-The ROS graph stays on the robot. Desktop inference frames cross this
-network in the kernel, and this process stays off that path.
+The robot pushes the regular camera frame and the sensor and actuator
+reading. It accepts a command whose target is onboard. The ROS graph
+stays on the robot.
 """
 
 
 def take_frame() -> None:
+    return None
+
+
+def take_state() -> None:
     return None
 
 

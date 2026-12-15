@@ -1,5 +1,9 @@
-"""Post one regular frame to cloud/backend for a person to watch."""
+"""Post the regular camera frame and the JSON reading to cloud/backend."""
 
 
 def send_frame(token, frame) -> None:
+    return None
+
+
+def send_telemetry(token, state, diagnostics) -> None:
     return None

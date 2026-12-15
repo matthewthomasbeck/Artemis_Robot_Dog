@@ -1,7 +1,7 @@
 """Read one operator command from cloud/backend.
 
-Desktop model results never arrive on this path. Those stay on the
-gateway network, between inference and the robot.
+The command names onboard or inference. Desktop model frames stay on
+this network and are not part of the command.
 """
 
 
