@@ -4,7 +4,7 @@ This folder holds the PHP API, written with Laravel, on a small EC2 instance. Th
 
 ## frontend
 
-This folder holds the control website, built with React, TypeScript, Vite, and Tailwind CSS. The same site changes layout for a computer, a phone, a tablet, or a TV. A person logs in through Cognito, and the page then asks `backend/` which dogs and commands that account may use. `src/api/client.ts` is the piece that calls the API. The video panel shows the regular camera stream `backend/` received from `gateway/`. A second panel shows the JSON stream. The drive controls send a command to `backend/`, aimed at `embedded/onboard/` or at `inference/`, and `backend/` passes it on to `gateway/`. `example/frontend/` shows the empty layout: `index.html` and `src/main.tsx` start the Vite app, and `src/auth/Login.tsx`, `src/video/VideoPanel.tsx`, `src/control/DriveControls.tsx`, and `src/api/client.ts` are the four parts of the page.
+This folder holds the control website, built with React, TypeScript, Vite, and Tailwind CSS. The files are in `frontend/`. The same site changes layout for a computer, a phone, a tablet, or a TV. `Login` is the Cognito login for a person. `client.ts` then asks `backend/` which dogs that account may use, opens the camera stream and the JSON stream, and sends a command aimed at `embedded/onboard/` or at `inference/`. `VideoPanel` shows the camera stream. `TelemetryPanel` shows the JSON stream. `DriveControls` is the command control. `backend/` passes that command on to `gateway/`.
 
 ## infrastructure
 
