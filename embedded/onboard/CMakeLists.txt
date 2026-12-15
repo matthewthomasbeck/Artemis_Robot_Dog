@@ -41,6 +41,7 @@ artemis_node(pico_link src/pico/main.cpp)
 artemis_node(actuators src/actuators/main.cpp)
 artemis_node(cameras src/cameras/main.cpp)
 artemis_node(control src/control/main.cpp)
+artemis_node(gateway_link src/gateway_link/main.cpp src/gateway_link/report.cpp)
 
 install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})
 
