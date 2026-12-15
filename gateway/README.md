@@ -4,7 +4,7 @@ This folder holds the WiFi access point that the robot and the desktop join. `em
 
 ## stream
 
-This folder holds a long-running Python program. The kernel already forwards camera frames between the robot and the desktop, so this program stays off that path. It sends one regular frame to `cloud/backend/` for a person to watch, and it brings commands from `cloud/backend/` back to the robot. The gait adjustment model runs on a TPU in `embedded/`, so that result stays on the robot. The EC2 instance receives that one frame.
+This folder holds a long-running Python program. The kernel already forwards camera frames between the robot and the desktop, so this program stays off that path. `robot.py` takes one regular frame from `embedded/onboard/` and returns one command. `uplink.py` sends that frame to `cloud/backend/`. `downlink.py` reads the command that `cloud/backend/` has waiting. `auth.py` is the Cognito machine login. `main.py` runs that loop. The gait adjustment model runs on a TPU in `embedded/`, so that result stays on the robot. The EC2 instance receives that one frame.
 
 ## relationships
 
