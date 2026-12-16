@@ -9,11 +9,12 @@
 namespace uartrx {
 
 struct Ring {
-    static constexpr uint32_t size = 4096;
+    static constexpr uint32_t size = 4096;  // power of two
     int uart_index = 0;
-    volatile uint32_t head = 0;
-    volatile uint32_t tail = 0;
+    volatile uint32_t head = 0;  // written by the IRQ
+    volatile uint32_t tail = 0;  // written by the reader
     volatile uint32_t overflows = 0;
+    volatile uint32_t total_bytes = 0;
     uint8_t buf[size]{};
 };
 
