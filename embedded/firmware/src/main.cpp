@@ -137,7 +137,8 @@ bool poll_ads() {
     for (unsigned i = 0; i < kAdsChannels; ++i) {
         snap.volts[i] = sample.volts[i];
     }
-    snap.mask = sample.mask;
+    // One call finishes one channel. A snap can cover more than one call.
+    snap.mask |= sample.mask;
     g_sensors.ads_fresh = true;
     return true;
 }
@@ -193,6 +194,7 @@ void print_snap(uint32_t ms) {
     // mask is "converted since the previous SNAP". A reread of old volts stays 0.
     const int mask = g_sensors.ads_fresh ? s.mask : 0;
     g_sensors.ads_fresh = false;
+    g_sensors.snap.mask = 0;
     std::printf(
         "SNAP %lu %lu %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %d %d %d %.6f\n",
         static_cast<unsigned long>(ms),

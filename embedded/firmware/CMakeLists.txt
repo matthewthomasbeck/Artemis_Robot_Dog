@@ -35,6 +35,8 @@ target_compile_options(artemis_pico PRIVATE -Wall -Wextra)
 
 target_link_libraries(artemis_pico
   pico_stdlib
+  hardware_i2c
+  hardware_gpio
   hardware_watchdog
 )
 

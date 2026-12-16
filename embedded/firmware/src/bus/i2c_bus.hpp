@@ -15,6 +15,9 @@ bool probe(uint8_t addr);
 
 bool write_reg8(uint8_t addr, uint8_t reg, uint8_t value);
 
+// ADS1115 config and conversion registers are 16-bit big-endian.
+bool write_reg16_be(uint8_t addr, uint8_t reg, uint16_t value);
+
 bool read_regs(uint8_t addr, uint8_t reg, uint8_t* out, size_t len);
 
 void recover();

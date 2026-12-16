@@ -12,7 +12,10 @@ constexpr unsigned i2c_sda_pin = 4;  // physical 6, I2C0, MPU6050 and ADS1115
 constexpr unsigned i2c_scl_pin = 5;  // physical 7
 constexpr unsigned i2c_baud_hz = 100 * 1000;
 constexpr uint8_t imu_addr = 0x68;
+// ADDR is tied to GND, which is 0x48. On the Pi this same strap has also
+// answered as SCL (0x4B). 0x49 is ADDR to VDD and 0x4A is ADDR to SDA.
 constexpr uint8_t ads_addr = 0x48;
+constexpr uint8_t ads_addrs[] = {ads_addr, 0x4B, 0x49, 0x4A};
 
 constexpr int ld19_tx_pin = -1;
 constexpr unsigned ld19_rx_pin = 1;  // physical 2, UART0

@@ -2,15 +2,22 @@
 
 #include "devices/status.hpp"
 
-// ADS1115 on I2C0, address 0x48, ADDR tied to ground.
+// ADS1115 on I2C0. ADDR is tied to GND (0x48). The same strap on the Pi has
+// also answered as 0x4B, which is ADDR read as SCL. init and read hunt
+// 0x48, 0x4B, 0x49, and 0x4A, last address first.
+//
 // Single-shot, ±4.096 V, 128 SPS shared by the four channels.
-// volts[0] is AIN0. mask bit 0 is set when that channel converted
-// since the previous SNAP. Solder order is FL, FR, RL, RR.
+// read() does not wait out the 8 ms conversion. It returns false until a
+// channel finishes, then true with that channel's bit set in mask.
+// volts[0] is AIN0. Solder order is FL, FR, RL, RR.
+// A miss keeps the previous volts. The caller repeats those on the next SNAP.
 
 namespace ads1115 {
 
+constexpr int channel_count = 4;
+
 struct Sample {
-    float volts[4] = {};
+    float volts[channel_count] = {};
     int mask = 0;
 };
 
