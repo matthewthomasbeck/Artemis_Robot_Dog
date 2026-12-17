@@ -4,16 +4,33 @@
 
 ## workspace
 
-`src/` is a ROS 2 Jazzy workspace. Raspberry Pi OS is Debian 12, and Jazzy has no packages for it, so the packages build in the official `ros:jazzy` image, the same arrangement as Prowl's `edge/docker`. That image is not in this folder yet. It needs `libcamera-dev` and `libturbojpeg0-dev` for the Arducam, and `librealsense2-dev` for the D430. The MLX90640 package uses `/dev/i2c-1` only. The Pi's I2C clock wants to be 400 kHz (`dtparam=i2c_arm_baudrate=400000` in `/boot/firmware/config.txt`); at the default 100 kHz an 8 Hz frame read overlaps the next subpage. SocketCAN `can0` has to be up at 1 Mbit/s on the host before the EduLite node is launched, and the container needs host networking to see that interface. `build/`, `install/`, and `log/` stay out of git.
+`src/` is a ROS 2 Jazzy workspace. Raspberry Pi OS is Debian 12, and Jazzy has no packages for it, so the packages build in `docker/`. The image is `ros:jazzy-ros-base` (Ubuntu 24.04), the same arrangement as Prowl's `edge/docker`. It installs `libcamera-dev` and `libturbojpeg0-dev`, and it builds librealsense 2.56.5 with the userspace USB backend. The D430 is reached through libusb, so the Pi kernel does not need the RealSense patches. The MLX90640 package uses `/dev/i2c-1` only. The Pi's I2C clock wants to be 400 kHz (`dtparam=i2c_arm_baudrate=400000` in `/boot/firmware/config.txt`); at the default 100 kHz an 8 Hz frame read overlaps the next subpage. `build/`, `install/`, and `log/` stay out of git.
+
+Run the commands below from `embedded/onboard` on the Pi. `docker/dev.sh image` builds the image. The first build is slow because librealsense is compiled then. `docker/dev.sh up` starts the container on the host network and passes through `/dev/i2c-1`, the camera nodes, and USB for the D430. `can0` is visible after the host brings that interface up:
 
 ```bash
-colcon build --packages-select artemis_b003503_driver artemis_mlx90640_driver artemis_d430_driver artemis_edulite_driver
-colcon test --packages-select artemis_b003503_driver artemis_mlx90640_driver artemis_d430_driver artemis_edulite_driver
-ros2 launch artemis_b003503_driver b003503_driver.launch.py
-ros2 launch artemis_mlx90640_driver mlx90640_driver.launch.py
-ros2 launch artemis_d430_driver d430_driver.launch.py
-ros2 launch artemis_edulite_driver edulite_driver.launch.py
+ip link set can0 up type can bitrate 1000000
 ```
+
+On the Pi, once, install the RealSense USB permission rule:
+
+```bash
+sudo cp docker/99-realsense-libusb.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules && sudo udevadm trigger
+```
+
+```bash
+docker/dev.sh image
+docker/dev.sh up
+docker/dev.sh colcon build --packages-select artemis_b003503_driver artemis_mlx90640_driver artemis_d430_driver artemis_edulite_driver
+docker/dev.sh colcon test --packages-select artemis_b003503_driver artemis_mlx90640_driver artemis_d430_driver artemis_edulite_driver
+docker/dev.sh ros2 launch artemis_b003503_driver b003503_driver.launch.py
+docker/dev.sh ros2 launch artemis_mlx90640_driver mlx90640_driver.launch.py
+docker/dev.sh ros2 launch artemis_d430_driver d430_driver.launch.py
+docker/dev.sh ros2 launch artemis_edulite_driver edulite_driver.launch.py
+```
+
+`docker/dev.sh shell` is a shell in the container. `docker/dev.sh down` removes it.
 
 ## drivers
 
@@ -67,10 +84,9 @@ The tests check the joint order and that the codec leaves a frame untouched. The
 
 The four drivers above are the easy ones. Left in this directory:
 
-- Jazzy container, if it is still absent. The image is not in this folder yet. Prowl's `edge/docker` is the pattern, `ros:jazzy` on Debian 12.
 - Main state machine. This waits until the drivers are integrated. `control` still owns the gait model.
 - Custom publisher from the Pico. The LD19, TF-Luna, MPU6050, and the foot sensors sit on the Pico. The LD19 and the MPU6050 have drivers in Prowl. The link that publishes them onto this graph is still unwritten.
 - Custom publisher and subscriber for the Intel NCS2.
 - Custom CANable driver. The node opens `can0`. The EduLite frame codec is the rest of that driver: `encodePosition` and `decodeStatus` have to follow `electrical/components/edulite05/manual.pdf` before a command goes on the bus.
 - MLX90640, brought in line with the FireSight driver and run at 16 Hz. This node publishes at 8 Hz.
-- Host networking on the container, so it can see `can0`. On the host, before launch: `ip link set can0 up type can bitrate 1000000`.
+- On the robot, before the EduLite node is launched: `ip link set can0 up type can bitrate 1000000`. The container already uses the host network.
