@@ -1,3 +1,76 @@
 ## processes
 
-`pico_link`, `actuators`, `cameras`, and `control` are the ROS 2 graph in `../README.md`. `gateway_link` is the fifth process. It pushes the regular camera stream and the sensor and actuator JSON to `gateway/stream/`, and it accepts an operator command from that program. The command is not a joint target. `actuators` still owns CAN, and `control` still owns the gait model.
+`pico_link`, `actuators`, `cameras`, and `control` are the ROS 2 graph in `../README.md`. `gateway_link` is the fifth process. It pushes the regular camera stream and the sensor and actuator JSON to `gateway/stream/`, and it accepts an operator command from that program. The command is not a joint target. `actuators` still owns CAN. The EduLite driver opens `can0`, and the frame codec is still unwritten. `control` still owns the gait model.
+
+## workspace
+
+`src/` is a ROS 2 Jazzy workspace. Raspberry Pi OS is Debian 12, and Jazzy has no packages for it, so the packages build in the official `ros:jazzy` image, the same arrangement as Prowl's `edge/docker`. That image is not in this folder yet. It needs `libcamera-dev` and `libturbojpeg0-dev` for the Arducam, and `librealsense2-dev` for the D430. The MLX90640 package uses `/dev/i2c-1` only. The Pi's I2C clock wants to be 400 kHz (`dtparam=i2c_arm_baudrate=400000` in `/boot/firmware/config.txt`); at the default 100 kHz an 8 Hz frame read overlaps the next subpage. SocketCAN `can0` has to be up at 1 Mbit/s on the host before the EduLite node is launched, and the container needs host networking to see that interface. `build/`, `install/`, and `log/` stay out of git.
+
+```bash
+colcon build --packages-select artemis_b003503_driver artemis_mlx90640_driver artemis_d430_driver artemis_edulite_driver
+colcon test --packages-select artemis_b003503_driver artemis_mlx90640_driver artemis_d430_driver artemis_edulite_driver
+ros2 launch artemis_b003503_driver b003503_driver.launch.py
+ros2 launch artemis_mlx90640_driver mlx90640_driver.launch.py
+ros2 launch artemis_d430_driver d430_driver.launch.py
+ros2 launch artemis_edulite_driver edulite_driver.launch.py
+```
+
+## drivers
+
+`src/artemis_b003503_driver` reads the Arducam B003503. The sensor is the OmniVision OV5647 on the Pi's CSI socket. libcamera delivers YUV 4:2:0, and TurboJPEG turns that into `rgb8` and into JPEG. The node is `b003503_driver`.
+
+| Topic | Type | Notes |
+|---|---|---|
+| `/artemis/camera/image` | `sensor_msgs/Image` | 1280×720 `rgb8` at 30 Hz, `frame_id` `camera_link`. This is `camera_image` in `mechanical/description/contract.yaml` |
+| `/artemis/camera/camera_info` | `sensor_msgs/CameraInfo` | Same stamp as the image. Horizontal field is the module's 100°. Square pixels stand in for the unmeasured vertical field. Distortion is zero |
+| `/artemis/camera/image/compressed` | `sensor_msgs/CompressedImage` | The same frame as JPEG |
+| `/artemis/camera/still/compressed` | `sensor_msgs/CompressedImage` | One 2592×1944 JPEG per capture. Transient local |
+| `/artemis/camera/capture` | `std_srvs/Trigger` | Takes that still. The video pauses while the sensor changes mode |
+
+The video reads the 1296×972 mode, the whole field of view binned 2×2. The published frame is 16:9, so libcamera center-crops that 4:3 mode and the horizontal field stays 100°. The OV5647 has no autofocus. `rotate_180` is for a camera mounted upside down. If the camera is missing, or frames stop for 5 s, the node reopens it, retrying every second. Only one program can hold the camera. Parameters are in `config/b003503_driver.yaml`.
+
+The tests encode and convert pictures in memory. They do not open the camera.
+
+`src/artemis_mlx90640_driver` reads the Melexis MLX90640ESF-BAA on I2C bus 1, address `0x33`. The node is `mlx90640_driver`. It programs chess mode and the 8 Hz refresh, then reads each subpage. A published frame is the subpage that just arrived merged with the previous one, so each pixel is at most one subpage old. The first message waits until both subpages have arrived.
+
+| Topic | Type | Notes |
+|---|---|---|
+| `/artemis/thermal/image` | `sensor_msgs/Image` | 32×24 `mono16` at 8 Hz, `frame_id` `thermal_link`. Each sample is a little-endian int16 count of tenths of a degree C. This is `thermal_image` in `mechanical/description/contract.yaml` |
+| `/artemis/thermal/camera_info` | `sensor_msgs/CameraInfo` | Same stamp as the image. 110° by 75°, the BAA field. Distortion is zero |
+
+The object temperature uses the datasheet calibration in the sensor's EEPROM. Emissivity defaults to 0.95, and the reflected temperature is the sensor's own ambient reading. Broken pixels are filled from their neighbours. If the chip is missing, the node reopens it, retrying every second. Parameters are in `config/mlx90640_driver.yaml`.
+
+The tests unpack a synthetic EEPROM and check the supply, ambient, and a zero-radiance pixel. They do not open I2C.
+
+`src/artemis_d430_driver` reads the Intel RealSense D430 on its D4 board. librealsense sees that pair as a D400 USB device. The D4 board computes the depth. The node is `d430_driver`. It asks for 848×480 at 30 Hz, which is the mode in the contract, and turns the infrared projector on.
+
+| Topic | Type | Notes |
+|---|---|---|
+| `/artemis/depth/image` | `sensor_msgs/Image` | 848×480 `16UC1` at 30 Hz, `frame_id` `depth_link`. Each sample is a little-endian count of millimetres. 0 is no return. This is `depth_image` in `mechanical/description/contract.yaml` |
+| `/artemis/depth/camera_info` | `sensor_msgs/CameraInfo` | The D4 board's intrinsics for that mode. Inverse Brown-Conrady is published as `plumb_bob` |
+
+The datasheet's closest return at 848×480 is 195 mm, and the far end is about 10 m. The node does not clip either one. The data wires belong on the Pi's USB 3 port; USB 2 cannot carry this mode. If the device is missing, or frames stop for 5 s, the node reopens it, retrying every second. Parameters are in `config/d430_driver.yaml`.
+
+The tests convert Z16 samples and build a camera model. They do not open USB.
+
+`src/artemis_edulite_driver` opens the MKS CANable 2.0 Pro as SocketCAN `can0` (`gs_usb`, candlelight firmware). The node is `edulite_driver`. The twelve RobStride EduLite 05 motors speak extended CAN 2.0 at 1 Mbit/s. **The EduLite frame layout still needs work.** The source is `electrical/components/edulite05/manual.pdf`, and `mechanical/description/contract.yaml` has `can_codec: unwritten`. `encodePosition` and `decodeStatus` refuse the conversion and leave their outputs unchanged, so the node cannot put a guessed frame on the bus. Frames the bus does deliver are counted, including error frames. Each joint in a command is counted once and left off the bus. `/artemis/joint_states` stays unpublished until a status frame can be decoded, because a fabricated zero pose is the calibration pose.
+
+| Topic | Type | Notes |
+|---|---|---|
+| `/artemis/joint_command` | `sensor_msgs/JointState` | Subscribed. `position` is radians. Names are the URDF joint names. An empty `name` with 12 positions uses contracted order: FL, FR, RL, RR, and within each leg hip, thigh, calf. This is `joint_command` in `mechanical/description/contract.yaml` |
+
+Bring the interface up on the host before launch: `ip link set can0 up type can bitrate 1000000`. The host sets the bitrate; the node only opens the socket. A container sees `can0` with host networking. If the interface is missing, the node reopens it, retrying every second. Parameters are in `config/edulite_driver.yaml`.
+
+The tests check the joint order and that the codec leaves a frame untouched. They do not open a socket.
+
+## later
+
+The four drivers above are the easy ones. Left in this directory:
+
+- Jazzy container, if it is still absent. The image is not in this folder yet. Prowl's `edge/docker` is the pattern, `ros:jazzy` on Debian 12.
+- Main state machine. This waits until the drivers are integrated. `control` still owns the gait model.
+- Custom publisher from the Pico. The LD19, TF-Luna, MPU6050, and the foot sensors sit on the Pico. The LD19 and the MPU6050 have drivers in Prowl. The link that publishes them onto this graph is still unwritten.
+- Custom publisher and subscriber for the Intel NCS2.
+- Custom CANable driver. The node opens `can0`. The EduLite frame codec is the rest of that driver: `encodePosition` and `decodeStatus` have to follow `electrical/components/edulite05/manual.pdf` before a command goes on the bus.
+- MLX90640, brought in line with the FireSight driver and run at 16 Hz. This node publishes at 8 Hz.
+- Host networking on the container, so it can see `can0`. On the host, before launch: `ip link set can0 up type can bitrate 1000000`.

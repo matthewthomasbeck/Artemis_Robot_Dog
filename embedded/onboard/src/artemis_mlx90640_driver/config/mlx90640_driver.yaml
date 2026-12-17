@@ -1,0 +1,11 @@
+mlx90640_driver:
+  ros__parameters:
+    frame_id: thermal_link
+    bus: 1
+    address: 51             # 0x33, the address in electrical/components/mlx90640
+    refresh_hz: 8.0         # one subpage. A full 32x24 uses both, so each pixel is at most one subpage old
+    emissivity: 0.95        # the datasheet example. The reflected temperature is the sensor's own ambient
+    # The BAA module's field, from the part specification. Uncalibrated pinhole, distortion zero.
+    horizontal_fov_deg: 110.0
+    vertical_fov_deg: 75.0
+    stats_period: 5.0       # s between rate log lines, 0 = off

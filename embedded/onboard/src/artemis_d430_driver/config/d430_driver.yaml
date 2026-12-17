@@ -1,0 +1,11 @@
+d430_driver:
+  ros__parameters:
+    frame_id: depth_link
+    # 848x480 is depth_image in mechanical/description/contract.yaml.
+    # At this mode the datasheet's closest return is 195 mm.
+    width: 848
+    height: 480
+    fps: 30
+    serial: ""              # empty picks the only D400 device on the bus
+    emitter: true           # the wide infrared projector
+    stats_period: 5.0       # s between rate log lines, 0 = off

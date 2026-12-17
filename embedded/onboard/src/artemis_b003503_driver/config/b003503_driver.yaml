@@ -1,0 +1,29 @@
+b003503_driver:
+  ros__parameters:
+    frame_id: camera_link
+
+    # Video. /artemis/camera/image is 1280x720 rgb8. The same frame is JPEG on
+    # /artemis/camera/image/compressed.
+    width: 1280
+    height: 720
+    fps: 30.0
+    jpeg_quality: 80        # 1-100; 80 is about 100 KB per 1280x720 frame
+    # 1296x972 is the OV5647's whole field of view, binned 2x2 (about 42 fps). The output is 16:9,
+    # so libcamera center-crops this 4:3 mode and the horizontal field stays the module's 100°.
+    # 0 and 0 let libcamera pick, which for 720p is a smaller crop.
+    sensor_width: 1296
+    sensor_height: 972
+    # Uncalibrated. The module's stated horizontal field. Square pixels stand in for the
+    # unmeasured vertical field. mechanical/description/contract.yaml leaves that field null.
+    horizontal_fov_deg: 100.0
+
+    # Stills: the sensor's full 2592x1944, one per call to /artemis/camera/capture, published on
+    # /artemis/camera/still/compressed. The video pauses while the mode switches.
+    still_jpeg_quality: 92
+    still_skip_frames: 4    # frames dropped after switching mode, while exposure settles
+
+    autofocus: false        # the OV5647 is fixed-focus; set true only if a later module has it
+    rotate_180: false       # true if the camera is mounted upside down
+    # libcamera's own messages: DEBUG, INFO, WARN, ERROR or FATAL.
+    libcamera_log_level: ERROR
+    stats_period: 5.0       # s between fps/size log lines, 0 = off

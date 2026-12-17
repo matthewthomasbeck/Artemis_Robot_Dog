@@ -1,5 +1,0 @@
-<launch>
-  <!-- Isaac publishes the sensor topics, joint state, and TF. It subscribes to joint_command. -->
-  <!-- robot_state_publisher stays off. Two TF sources would fight. -->
-  <node pkg="artemis_onboard" exec="control" output="screen"/>
-</launch>
