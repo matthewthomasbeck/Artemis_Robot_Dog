@@ -4,12 +4,13 @@
 
 ## workspace
 
-`src/` is a ROS 2 Jazzy workspace. Raspberry Pi OS is Debian 12, and Jazzy has no packages for it, so the packages build in the official `ros:jazzy` image, the same arrangement as Prowl's `edge/docker`. That image is not in this folder yet. The image needs `libcamera-dev` and `libturbojpeg0-dev` before this package will configure. `build/`, `install/`, and `log/` stay out of git.
+`src/` is a ROS 2 Jazzy workspace. Raspberry Pi OS is Debian 12, and Jazzy has no packages for it, so the packages build in the official `ros:jazzy` image, the same arrangement as Prowl's `edge/docker`. That image is not in this folder yet. It needs `libcamera-dev` and `libturbojpeg0-dev` for the Arducam package. The MLX90640 package uses `/dev/i2c-1` only. The Pi's I2C clock wants to be 400 kHz (`dtparam=i2c_arm_baudrate=400000` in `/boot/firmware/config.txt`); at the default 100 kHz an 8 Hz frame read overlaps the next subpage. `build/`, `install/`, and `log/` stay out of git.
 
 ```bash
-colcon build --packages-select artemis_b003503_driver
-colcon test --packages-select artemis_b003503_driver
+colcon build --packages-select artemis_b003503_driver artemis_mlx90640_driver
+colcon test --packages-select artemis_b003503_driver artemis_mlx90640_driver
 ros2 launch artemis_b003503_driver b003503_driver.launch.py
+ros2 launch artemis_mlx90640_driver mlx90640_driver.launch.py
 ```
 
 ## drivers
@@ -28,4 +29,15 @@ The video reads the 1296×972 mode, the whole field of view binned 2×2. The pub
 
 The tests encode and convert pictures in memory. They do not open the camera.
 
-The Pico link, the CAN actuator driver, the control loop, and the Intel NCS2 are not in this workspace. The MLX90640 and the RealSense D430 are other cameras, and they are not this package. The LD19 and the MPU6050 have drivers in Prowl, and on this dog those two sensors are on the Pico.
+`src/artemis_mlx90640_driver` reads the Melexis MLX90640ESF-BAA on I2C bus 1, address `0x33`. The node is `mlx90640_driver`. It programs chess mode and the 8 Hz refresh, then reads each subpage. A published frame is the subpage that just arrived merged with the previous one, so each pixel is at most one subpage old. The first message waits until both subpages have arrived.
+
+| Topic | Type | Notes |
+|---|---|---|
+| `/artemis/thermal/image` | `sensor_msgs/Image` | 32×24 `mono16` at 8 Hz, `frame_id` `thermal_link`. Each sample is a little-endian int16 count of tenths of a degree C. This is `thermal_image` in `mechanical/description/contract.yaml` |
+| `/artemis/thermal/camera_info` | `sensor_msgs/CameraInfo` | Same stamp as the image. 110° by 75°, the BAA field. Distortion is zero |
+
+The object temperature uses the datasheet calibration in the sensor's EEPROM. Emissivity defaults to 0.95, and the reflected temperature is the sensor's own ambient reading. Broken pixels are filled from their neighbours. If the chip is missing, the node reopens it, retrying every second. Parameters are in `config/mlx90640_driver.yaml`.
+
+The tests unpack a synthetic EEPROM and check the supply, ambient, and a zero-radiance pixel. They do not open I2C.
+
+The Pico link, the CAN actuator driver, the control loop, and the Intel NCS2 are not in this workspace. The RealSense D430 is the other camera, and it is not in this workspace yet. The LD19 and the MPU6050 have drivers in Prowl, and on this dog those two sensors are on the Pico.
