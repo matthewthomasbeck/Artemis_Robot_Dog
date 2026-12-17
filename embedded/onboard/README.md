@@ -63,4 +63,14 @@ Bring the interface up on the host before launch: `ip link set can0 up type can 
 
 The tests check the joint order and that the codec leaves a frame untouched. They do not open a socket.
 
-The Pico link, the control loop, and the Intel NCS2 are still ahead. The EduLite node opens `can0`, and the frame codec is the open work: commands stay off the bus until `encodePosition` and `decodeStatus` follow `electrical/components/edulite05/manual.pdf`. The LD19 and the MPU6050 have drivers in Prowl, and on this dog those two sensors are on the Pico.
+## later
+
+The four drivers above are the easy ones. Left in this directory:
+
+- Jazzy container, if it is still absent. The image is not in this folder yet. Prowl's `edge/docker` is the pattern, `ros:jazzy` on Debian 12.
+- Main state machine. This waits until the drivers are integrated. `control` still owns the gait model.
+- Custom publisher from the Pico. The LD19, TF-Luna, MPU6050, and the foot sensors sit on the Pico. The LD19 and the MPU6050 have drivers in Prowl. The link that publishes them onto this graph is still unwritten.
+- Custom publisher and subscriber for the Intel NCS2.
+- Custom CANable driver. The node opens `can0`. The EduLite frame codec is the rest of that driver: `encodePosition` and `decodeStatus` have to follow `electrical/components/edulite05/manual.pdf` before a command goes on the bus.
+- MLX90640, brought in line with the FireSight driver and run at 16 Hz. This node publishes at 8 Hz.
+- Host networking on the container, so it can see `can0`. On the host, before launch: `ip link set can0 up type can bitrate 1000000`.
