@@ -6,7 +6,7 @@
 
 `src/` is a ROS 2 Jazzy workspace. Raspberry Pi OS is Debian 12, and Jazzy has no packages for it, so the packages build in `docker/`. The image is `ros:jazzy-ros-base` (Ubuntu 24.04), the same arrangement as Prowl's `edge/docker`. It installs `libcamera-dev` and `libturbojpeg0-dev`, and it builds librealsense 2.56.5 with the userspace USB backend. The D430 is reached through libusb, so the Pi kernel does not need the RealSense patches. The MLX90640 package uses `/dev/i2c-1` only. The Pi's I2C clock wants to be 400 kHz (`dtparam=i2c_arm_baudrate=400000` in `/boot/firmware/config.txt`); at the default 100 kHz an 8 Hz frame read overlaps the next subpage. `build/`, `install/`, and `log/` stay out of git.
 
-Run the commands below from `embedded/onboard` on the Pi. `docker/dev.sh image` builds the image. The first build is slow because librealsense is compiled then. `docker/dev.sh up` starts the container on the host network and passes through `/dev/i2c-1`, the camera nodes, and USB for the D430. `can0` is visible after the host brings that interface up:
+Run the commands below from `embedded/onboard` on the Pi. `docker/dev.sh image` builds the image. The first build is slow because librealsense is compiled then. `docker/dev.sh up` starts the container on the host network and passes through `/dev/i2c-1`, the Pico USB serial port, the camera nodes, and USB for the D430. `can0` is visible after the host brings that interface up:
 
 ```bash
 ip link set can0 up type can bitrate 1000000
@@ -22,12 +22,13 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 ```bash
 docker/dev.sh image
 docker/dev.sh up
-docker/dev.sh colcon build --packages-select artemis_b003503_driver artemis_mlx90640_driver artemis_d430_driver artemis_edulite_driver
-docker/dev.sh colcon test --packages-select artemis_b003503_driver artemis_mlx90640_driver artemis_d430_driver artemis_edulite_driver
+docker/dev.sh colcon build --packages-select artemis_b003503_driver artemis_mlx90640_driver artemis_d430_driver artemis_edulite_driver artemis_pico_driver
+docker/dev.sh colcon test --packages-select artemis_b003503_driver artemis_mlx90640_driver artemis_d430_driver artemis_edulite_driver artemis_pico_driver
 docker/dev.sh ros2 launch artemis_b003503_driver b003503_driver.launch.py
 docker/dev.sh ros2 launch artemis_mlx90640_driver mlx90640_driver.launch.py
 docker/dev.sh ros2 launch artemis_d430_driver d430_driver.launch.py
 docker/dev.sh ros2 launch artemis_edulite_driver edulite_driver.launch.py
+docker/dev.sh ros2 launch artemis_pico_driver pico_link.launch.py
 ```
 
 `docker/dev.sh shell` is a shell in the container. `docker/dev.sh down` removes it.
@@ -80,12 +81,25 @@ Bring the interface up on the host before launch: `ip link set can0 up type can 
 
 The tests check the joint order and that the codec leaves a frame untouched. They do not open a socket.
 
+`src/artemis_pico_driver` is the link to the Pico. The node is `pico_link`. There is no `embedded/firmware/README.md`; the lines are the ones in `embedded/firmware/src/main.cpp`. `control` publishes `std_msgs/UInt16` on `/artemis/pico/rate`. This node subscribes to that and writes `RATE <hz>` on the Pico's USB serial, then `STREAM ON`. It does not choose the rate. Until the first rate arrives, the Pico is left on its own clock and is not told to stream.
+
+| Topic | Type | Notes |
+|---|---|---|
+| `/artemis/pico/rate` | `std_msgs/UInt16` | Subscribed. Hertz, 1 to 2000. This is the clock `control` owns |
+| `/artemis/imu` | `sensor_msgs/Imu` | From each `SNAP`. Specific force in the packet is in g and is published in m/s² (`9.81` m/s² per g). Gyro is published in rad/s. `frame_id` `imu_link`. Orientation covariance is -1 |
+| `/artemis/feet` | `std_msgs/Float64MultiArray` | Four voltages from that same `SNAP`, order FL, FR, RL, RR |
+| `/artemis/range` | `sensor_msgs/Range` | TF-Luna distance from that `SNAP`, metres, `frame_id` `tfluna_link`. A `dist_cm` of -1 is not published |
+| `/artemis/scan` | `sensor_msgs/LaserScan` | LD19. Each `LDP` line is one 47-byte packet. A revolution is one scan, `frame_id` `lidar_link` |
+
+The port defaults to `/dev/ttyACM0`. If it is missing, the node reopens it, retrying every second. Parameters are in `config/pico_link.yaml`.
+
+The tests parse `SNAP` and `LDP` lines and assemble one lidar revolution. They do not open a serial port.
+
 ## later
 
-The four drivers above are the easy ones. Left in this directory:
+The drivers above are in this tree. Left in this directory:
 
-- Main state machine. This waits until the drivers are integrated. `control` still owns the gait model.
-- Custom publisher from the Pico. The LD19, TF-Luna, MPU6050, and the foot sensors sit on the Pico. The LD19 and the MPU6050 have drivers in Prowl. The link that publishes them onto this graph is still unwritten.
+- Main state machine. This waits until the drivers are integrated. `control` still owns the gait model. It is what publishes `/artemis/pico/rate`.
 - Custom publisher and subscriber for the Intel NCS2.
 - Custom CANable driver. The node opens `can0`. The EduLite frame codec is the rest of that driver: `encodePosition` and `decodeStatus` have to follow `electrical/components/edulite05/manual.pdf` before a command goes on the bus.
 - MLX90640, brought in line with the FireSight driver and run at 16 Hz. This node publishes at 8 Hz.

@@ -41,10 +41,10 @@ case "${1:-}" in
     else
       devices=()
       # MLX90640 on I2C bus 1. The camera nodes are the CSI pipeline libcamera opens.
-      for dev in /dev/i2c-1 /dev/media* /dev/video* /dev/v4l-subdev* /dev/dma_heap/*; do
+      for dev in /dev/i2c-1 /dev/ttyACM* /dev/media* /dev/video* /dev/v4l-subdev* /dev/dma_heap/*; do
         [ -e "$dev" ] && devices+=(--device "$dev")
       done
-      for group in i2c video plugdev; do
+      for group in i2c video plugdev dialout; do
         gid="$(getent group "$group" | cut -d: -f3 || true)"
         [ -n "$gid" ] && devices+=(--group-add "$gid")
       done
