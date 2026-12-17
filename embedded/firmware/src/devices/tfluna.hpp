@@ -2,8 +2,10 @@
 
 #include "devices/status.hpp"
 
-// TF-Luna on UART1, receive only. The latest sample is copied into SNAP.
-// dist_cm stays -1 until a frame has been parsed. There is no separate TFL line.
+// TF-Luna on UART1, GP9, 115200, receive only. Frames are 9 bytes at 100 Hz:
+// 59 59 dist_l dist_h strength_l strength_h temp_l temp_h checksum.
+// The latest sample is copied into SNAP. dist_cm stays -1 until a frame
+// has been parsed. There is no separate TFL line.
 
 namespace tfluna {
 
