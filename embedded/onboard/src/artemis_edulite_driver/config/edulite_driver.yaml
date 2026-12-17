@@ -1,0 +1,6 @@
+edulite_driver:
+  ros__parameters:
+    # Candlelight firmware on the MKS CANable 2.0 Pro. The host brings it up
+    # before launch: ip link set can0 up type can bitrate 1000000
+    interface: can0
+    stats_period: 5.0       # s between rate log lines, 0 = off
