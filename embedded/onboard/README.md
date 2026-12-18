@@ -49,7 +49,7 @@ The video reads the 1296×972 mode, the whole field of view binned 2×2. The pub
 
 The tests encode and convert pictures in memory. They do not open the camera.
 
-`src/artemis_mlx90640_driver` reads the Melexis MLX90640ESF-BAA on I2C bus 1, address `0x33`. The node is `mlx90640_driver`. It programs chess mode and the 8 Hz refresh, then reads each subpage. A published frame is the subpage that just arrived merged with the previous one, so each pixel is at most one subpage old. The first message waits until both subpages have arrived.
+`src/artemis_mlx90640_driver` reads the Melexis MLX90640ESF-BAA on I2C bus 1, address `0x33`. The node is `mlx90640_driver`. It programs chess mode and the 8 Hz refresh, then reads each subpage. A published frame is the subpage that just arrived merged with the previous one, so each pixel is at most one subpage old. The first message waits until both subpages have arrived. 16 Hz is `refresh_hz: 16` in `config/mlx90640_driver.yaml` plus the Pi I2C clock at 400 kHz. That clock is firmware on the Artemis Pi: `dtparam=i2c_arm_baudrate=400000` in `/boot/firmware/config.txt`, then a reboot. At the default 100 kHz a frame read overlaps the next subpage.
 
 | Topic | Type | Notes |
 |---|---|---|
@@ -103,5 +103,5 @@ The drivers above are in this tree. Left in this directory:
 - Main state machine. This waits until the drivers are integrated. `control` still owns the gait model. It is what publishes `/artemis/pico/rate`.
 - One onboard config, a `.env` or a yaml, so the twelve EduLite CAN ids and the Hz loop rate can be changed in one place. `control` reads that rate and publishes it on `/artemis/pico/rate`. The ids are the `motor_ids` list `edulite_driver` already takes, contracted order FL, FR, RL, RR and within each leg hip, thigh, calf.
 - Custom publisher and subscriber for the Intel NCS2.
-- MLX90640, brought in line with the FireSight driver and run at 16 Hz. This node publishes at 8 Hz.
+- MLX90640 at 16 Hz. On the Artemis Pi, add `dtparam=i2c_arm_baudrate=400000` to `/boot/firmware/config.txt` and reboot. The driver cannot set that clock. Then set `refresh_hz: 16` in `config/mlx90640_driver.yaml`. This node publishes at 8 Hz until both are done.
 - On the robot, before the EduLite node is launched: `ip link set can0 up type can bitrate 1000000`. The container already uses the host network.
