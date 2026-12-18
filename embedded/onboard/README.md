@@ -1,6 +1,6 @@
 ## processes
 
-`pico_link`, `actuators`, `cameras`, and `control` are the ROS 2 graph in `../README.md`. `gateway_link` is the fifth process. It pushes the regular camera stream and the sensor and actuator JSON to `gateway/stream/`, and it accepts an operator command from that program. The command is not a joint target. `actuators` still owns CAN. The EduLite driver opens `can0`, and the frame codec is still unwritten. `control` still owns the gait model.
+`pico_link`, `actuators`, `cameras`, and `control` are the ROS 2 graph in `../README.md`. `gateway_link` is the fifth process. It pushes the regular camera stream and the sensor and actuator JSON to `gateway/stream/`, and it accepts an operator command from that program. The command is not a joint target. `actuators` still owns CAN. The EduLite driver commands those motors on `can0`. `control` still owns the gait model.
 
 ## workspace
 
@@ -71,15 +71,16 @@ The datasheet's closest return at 848×480 is 195 mm, and the far end is about 1
 
 The tests convert Z16 samples and build a camera model. They do not open USB.
 
-`src/artemis_edulite_driver` opens the MKS CANable 2.0 Pro as SocketCAN `can0` (`gs_usb`, candlelight firmware). The node is `edulite_driver`. The twelve RobStride EduLite 05 motors speak extended CAN 2.0 at 1 Mbit/s. **The EduLite frame layout still needs work.** The source is `electrical/components/edulite05/manual.pdf`, and `mechanical/description/contract.yaml` has `can_codec: unwritten`. `encodePosition` and `decodeStatus` refuse the conversion and leave their outputs unchanged, so the node cannot put a guessed frame on the bus. Frames the bus does deliver are counted, including error frames. Each joint in a command is counted once and left off the bus. `/artemis/joint_states` stays unpublished until a status frame can be decoded, because a fabricated zero pose is the calibration pose.
+`src/artemis_edulite_driver` opens the MKS CANable 2.0 Pro as SocketCAN `can0` (`gs_usb`, candlelight firmware). The node is `edulite_driver`. The twelve RobStride EduLite 05 motors speak extended CAN 2.0 at 1 Mbit/s. The frames are the RobStride private protocol: host id `0xAA`, message type in bits 24..28, and a parameter write for the position loop. The first command for a motor writes run mode `1` (`0x7005`), then `loc_ref` (`0x7016`) as a little-endian float in radians, then enable. Later commands write `loc_ref` only. A motor with no command yet stays disabled. Type-2 feedback carries the shaft angle as a big-endian count over ±4π, plus velocity and torque on the type-1 scales (88 rad/s and 34 N·m).
 
 | Topic | Type | Notes |
 |---|---|---|
 | `/artemis/joint_command` | `sensor_msgs/JointState` | Subscribed. `position` is radians. Names are the URDF joint names. An empty `name` with 12 positions uses contracted order: FL, FR, RL, RR, and within each leg hip, thigh, calf. This is `joint_command` in `mechanical/description/contract.yaml` |
+| `/artemis/joint_states` | `sensor_msgs/JointState` | Published at 100 Hz from feedback. `position` radians, `velocity` rad/s, `effort` N·m. A joint is omitted until its first feedback frame, so a missing motor is not reported as the zero pose |
 
-Bring the interface up on the host before launch: `ip link set can0 up type can bitrate 1000000`. The host sets the bitrate; the node only opens the socket. A container sees `can0` with host networking. If the interface is missing, the node reopens it, retrying every second. Parameters are in `config/edulite_driver.yaml`.
+Bring the interface up on the host before launch: `ip link set can0 up type can bitrate 1000000`. The host sets the bitrate; the node only opens the socket. A container sees `can0` with host networking. If the interface is missing, the node reopens it, retrying every second. `motor_ids` is the twelve CAN ids in contracted order and defaults to 1 through 12. `mechanical/description/contract.yaml` still has `can_codec: unwritten`. Parameters are in `config/edulite_driver.yaml`.
 
-The tests check the joint order and that the codec leaves a frame untouched. They do not open a socket.
+The tests check the joint order and the request and feedback bytes. They do not open a socket.
 
 `src/artemis_pico_driver` is the link to the Pico. The node is `pico_link`. There is no `embedded/firmware/README.md`; the lines are the ones in `embedded/firmware/src/main.cpp`. `control` publishes `std_msgs/UInt16` on `/artemis/pico/rate`. This node subscribes to that and writes `RATE <hz>` on the Pico's USB serial, then `STREAM ON`. It does not choose the rate. Until the first rate arrives, the Pico is left on its own clock and is not told to stream.
 
@@ -100,7 +101,7 @@ The tests parse `SNAP` and `LDP` lines and assemble one lidar revolution. They d
 The drivers above are in this tree. Left in this directory:
 
 - Main state machine. This waits until the drivers are integrated. `control` still owns the gait model. It is what publishes `/artemis/pico/rate`.
+- One onboard config, a `.env` or a yaml, so the twelve EduLite CAN ids and the Hz loop rate can be changed in one place. `control` reads that rate and publishes it on `/artemis/pico/rate`. The ids are the `motor_ids` list `edulite_driver` already takes, contracted order FL, FR, RL, RR and within each leg hip, thigh, calf.
 - Custom publisher and subscriber for the Intel NCS2.
-- Custom CANable driver. The node opens `can0`. The EduLite frame codec is the rest of that driver: `encodePosition` and `decodeStatus` have to follow `electrical/components/edulite05/manual.pdf` before a command goes on the bus.
 - MLX90640, brought in line with the FireSight driver and run at 16 Hz. This node publishes at 8 Hz.
 - On the robot, before the EduLite node is launched: `ip link set can0 up type can bitrate 1000000`. The container already uses the host network.

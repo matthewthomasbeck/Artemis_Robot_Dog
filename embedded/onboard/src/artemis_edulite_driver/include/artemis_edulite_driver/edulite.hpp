@@ -43,11 +43,38 @@ bool parseCommand(
   const std::vector<std::string> & names, const std::vector<double> & positions,
   std::vector<JointTarget> & targets, std::string & error);
 
-// The EduLite 05 frame layout is not written yet. contract.yaml has
-// can_codec: unwritten, and electrical/components/edulite05/manual.pdf is the
-// source for that layout. Both functions refuse the conversion and leave their
-// outputs unchanged, so a caller cannot put a guessed frame on the bus.
-bool encodePosition(int joint_index, double position_rad, CanFrame & out);
-bool decodeStatus(const CanFrame & in, int & joint_index, double & position_rad);
+// Extended-frame layout from the RobStride client that commands these motors.
+// A request id is motor_id in the low byte, host_id in the next, and the
+// message type in bits 24..28. A feedback id swaps the two addresses.
+inline constexpr uint8_t kDefaultHostId = 0xAA;
+inline constexpr uint8_t kMsgFeedback = 2;
+inline constexpr uint8_t kMsgEnable = 3;
+inline constexpr uint8_t kMsgWriteParam = 18;
+inline constexpr uint16_t kParamRunMode = 0x7005;
+inline constexpr uint16_t kParamLocRef = 0x7016;
+inline constexpr uint8_t kRunModePosition = 1;
+// Type-1 feedback full scale: angle is ±4π, then these two spans.
+inline constexpr double kVelocityFullScale = 88.0;
+inline constexpr double kTorqueFullScale = 34.0;
+
+struct Feedback
+{
+  uint8_t motor_id = 0;
+  double position_rad = 0;
+  double velocity_rad_s = 0;
+  double torque_nm = 0;
+  double temp_c = 0;
+  uint8_t faults = 0;
+  uint8_t mode = 0;
+};
+
+// Position loop. Each frame is extended and 8 bytes. A non-finite position
+// leaves `out` unchanged and returns false.
+bool encodeRunModePosition(uint8_t host_id, uint8_t motor_id, CanFrame & out);
+bool encodeEnable(uint8_t host_id, uint8_t motor_id, CanFrame & out);
+bool encodeLocRef(uint8_t host_id, uint8_t motor_id, double position_rad, CanFrame & out);
+
+// Type-2 feedback addressed to host_id. Other frames return false and leave `out` unchanged.
+bool decodeFeedback(const CanFrame & in, uint8_t host_id, Feedback & out);
 
 }  // namespace artemis_edulite_driver

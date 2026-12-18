@@ -3,4 +3,8 @@ edulite_driver:
     # Candlelight firmware on the MKS CANable 2.0 Pro. The host brings it up
     # before launch: ip link set can0 up type can bitrate 1000000
     interface: can0
+    host_id: 170            # 0xAA, the host id in the RobStride frame
+    # Contracted order: FL hip thigh calf, FR, RL, RR. These must be the motor ids.
+    motor_ids: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    publish_hz: 100.0
     stats_period: 5.0       # s between rate log lines, 0 = off

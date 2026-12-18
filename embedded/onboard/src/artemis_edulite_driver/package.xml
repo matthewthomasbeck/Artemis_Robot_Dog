@@ -3,7 +3,7 @@
 <package format="3">
   <name>artemis_edulite_driver</name>
   <version>0.1.0</version>
-  <description>ROS 2 driver for the twelve RobStride EduLite 05 motors on the CANable's SocketCAN interface. The CAN frame codec is unwritten, so the node does not command the motors.</description>
+  <description>ROS 2 driver for the twelve RobStride EduLite 05 motors on the CANable's SocketCAN interface. Position commands are loc_ref frames. Feedback is published as joint state.</description>
   <maintainer email="matthewthomasbeck@gmail.com">matthewthomasbeck</maintainer>
   <license>TODO</license>
 

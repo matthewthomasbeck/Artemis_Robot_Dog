@@ -1,4 +1,4 @@
-// Hardware-free checks of the EduLite command mapping. The frame codec is unwritten.
+// Hardware-free checks of the EduLite command mapping and CAN frames.
 // Exits non-zero if anything fails.
 
 #include <cmath>
@@ -61,24 +61,77 @@ void testJointOrder()
   CHECK(jointIndex("nope") == -1);
 }
 
-void testCodecRefuses()
+void testFrames()
 {
+  constexpr uint8_t kHost = 0xAA;
+  constexpr uint8_t kMotor = 1;
   CanFrame frame;
-  std::memset(&frame, 0xA5, sizeof(frame));
-  CanFrame before;
-  std::memcpy(&before, &frame, sizeof(frame));
-  CHECK(!encodePosition(0, 1.0, frame));
-  CHECK(std::memcmp(&frame, &before, sizeof(frame)) == 0);
-  CHECK(!encodePosition(-1, 0.0, frame));
-  CHECK(std::memcmp(&frame, &before, sizeof(frame)) == 0);
-  CHECK(!encodePosition(kJointCount, 0.0, frame));
-  CHECK(std::memcmp(&frame, &before, sizeof(frame)) == 0);
+  CHECK(encodeRunModePosition(kHost, kMotor, frame));
+  CHECK(frame.extended);
+  CHECK(frame.len == 8);
+  CHECK(frame.id == (1u | (0xAAu << 8) | (18u << 24)));
+  CHECK(frame.data[0] == 0x05);
+  CHECK(frame.data[1] == 0x70);
+  CHECK(frame.data[4] == 1);
 
-  int index = 3;
-  double position = 4.0;
-  CHECK(!decodeStatus(frame, index, position));
-  CHECK(index == 3);
-  CHECK(position == 4.0);
+  CHECK(encodeEnable(kHost, kMotor, frame));
+  CHECK(frame.id == (1u | (0xAAu << 8) | (3u << 24)));
+  CHECK(frame.data[0] == 0);
+  CHECK(frame.data[7] == 0);
+
+  CanFrame poisoned;
+  std::memset(&poisoned, 0xA5, sizeof(poisoned));
+  CanFrame before;
+  std::memcpy(&before, &poisoned, sizeof(poisoned));
+  CHECK(!encodeLocRef(kHost, kMotor, std::numeric_limits<double>::quiet_NaN(), poisoned));
+  CHECK(std::memcmp(&poisoned, &before, sizeof(poisoned)) == 0);
+
+  CHECK(encodeLocRef(kHost, kMotor, 1.0, frame));
+  CHECK(frame.id == (1u | (0xAAu << 8) | (18u << 24)));
+  CHECK(frame.data[0] == 0x16);
+  CHECK(frame.data[1] == 0x70);
+  CHECK(frame.data[4] == 0x00);
+  CHECK(frame.data[5] == 0x00);
+  CHECK(frame.data[6] == 0x80);
+  CHECK(frame.data[7] == 0x3f);
+
+  CanFrame status;
+  status.extended = true;
+  status.len = 8;
+  status.id = 0xAAu | (2u << 8) | (2u << 24);
+  status.data[0] = 0xFF;
+  status.data[1] = 0xFF;
+  Feedback feedback;
+  feedback.position_rad = 123.0;
+  CHECK(decodeFeedback(status, kHost, feedback));
+  CHECK(feedback.motor_id == 2);
+  CHECK_NEAR(feedback.position_rad, 4.0 * 3.14159265358979323846, 1e-9);
+  CHECK_NEAR(feedback.velocity_rad_s, -44.0, 1e-9);
+  CHECK_NEAR(feedback.torque_nm, -17.0, 1e-9);
+
+  status.data[0] = 0;
+  status.data[1] = 0;
+  status.data[2] = 0xFF;
+  status.data[3] = 0xFF;
+  status.data[4] = 0xFF;
+  status.data[5] = 0xFF;
+  status.data[6] = 0x01;
+  status.data[7] = 0x5E;
+  status.id |= (0x1u << 16);
+  CHECK(decodeFeedback(status, kHost, feedback));
+  CHECK_NEAR(feedback.position_rad, -4.0 * 3.14159265358979323846, 1e-9);
+  CHECK_NEAR(feedback.velocity_rad_s, 44.0, 1e-6);
+  CHECK_NEAR(feedback.torque_nm, 17.0, 1e-6);
+  CHECK_NEAR(feedback.temp_c, 35.0, 1e-9);
+  CHECK(feedback.faults == 1);
+
+  const double kept = feedback.position_rad;
+  status.extended = false;
+  CHECK(!decodeFeedback(status, kHost, feedback));
+  CHECK(feedback.position_rad == kept);
+  status.extended = true;
+  CHECK(!decodeFeedback(status, 0x01, feedback));
+  CHECK(feedback.position_rad == kept);
 }
 
 void testContractedOrder()
@@ -149,7 +202,7 @@ void testNamesAndRejection()
 int main()
 {
   testJointOrder();
-  testCodecRefuses();
+  testFrames();
   testContractedOrder();
   testNamesAndRejection();
   if (g_failures != 0) {
