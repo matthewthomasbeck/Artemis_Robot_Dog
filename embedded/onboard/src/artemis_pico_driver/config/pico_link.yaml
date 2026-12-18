@@ -1,0 +1,13 @@
+pico_link:
+  ros__parameters:
+    port: /dev/ttyACM0
+    # control publishes this. The node forwards it as "RATE <hz>" and does not pick a rate.
+    rate_topic: /artemis/pico/rate
+    imu_frame: imu_link
+    range_frame: tfluna_link
+    lidar_frame: lidar_link
+    # Contract leaves the TF-Luna limits unmeasured. These are the datasheet figures.
+    range_min_m: 0.2
+    range_max_m: 8.0
+    range_fov_deg: 2.0
+    stats_period: 5.0       # s between rate log lines, 0 = off

@@ -1,19 +1,37 @@
 ## processes
 
-`pico_link`, `actuators`, `cameras`, and `control` are the ROS 2 graph in `../README.md`. `gateway_link` is the fifth process. It pushes the regular camera stream and the sensor and actuator JSON to `gateway/stream/`, and it accepts an operator command from that program. The command is not a joint target. `actuators` still owns CAN. The EduLite driver opens `can0`, and the frame codec is still unwritten. `control` still owns the gait model.
+`pico_link`, `actuators`, `cameras`, and `control` are the ROS 2 graph in `../README.md`. `gateway_link` is the fifth process. It pushes the regular camera stream and the sensor and actuator JSON to `gateway/stream/`, and it accepts an operator command from that program. The command is not a joint target. `actuators` still owns CAN. The EduLite driver commands those motors on `can0`. `control` still owns the gait model.
 
 ## workspace
 
-`src/` is a ROS 2 Jazzy workspace. Raspberry Pi OS is Debian 12, and Jazzy has no packages for it, so the packages build in the official `ros:jazzy` image, the same arrangement as Prowl's `edge/docker`. That image is not in this folder yet. It needs `libcamera-dev` and `libturbojpeg0-dev` for the Arducam, and `librealsense2-dev` for the D430. The MLX90640 package uses `/dev/i2c-1` only. The Pi's I2C clock wants to be 400 kHz (`dtparam=i2c_arm_baudrate=400000` in `/boot/firmware/config.txt`); at the default 100 kHz an 8 Hz frame read overlaps the next subpage. SocketCAN `can0` has to be up at 1 Mbit/s on the host before the EduLite node is launched, and the container needs host networking to see that interface. `build/`, `install/`, and `log/` stay out of git.
+`src/` is a ROS 2 Jazzy workspace. Raspberry Pi OS is Debian 12, and Jazzy has no packages for it, so the packages build in `docker/`. The image is `ros:jazzy-ros-base` (Ubuntu 24.04), the same arrangement as Prowl's `edge/docker`. It installs `libcamera-dev` and `libturbojpeg0-dev`, and it builds librealsense 2.56.5 with the userspace USB backend. The D430 is reached through libusb, so the Pi kernel does not need the RealSense patches. The MLX90640 package uses `/dev/i2c-1` only. The Pi's I2C clock wants to be 400 kHz (`dtparam=i2c_arm_baudrate=400000` in `/boot/firmware/config.txt`); at the default 100 kHz an 8 Hz frame read overlaps the next subpage. `build/`, `install/`, and `log/` stay out of git.
+
+Run the commands below from `embedded/onboard` on the Pi. `docker/dev.sh image` builds the image. The first build is slow because librealsense is compiled then. `docker/dev.sh up` starts the container on the host network and passes through `/dev/i2c-1`, the Pico USB serial port, the camera nodes, and USB for the D430. `can0` is visible after the host brings that interface up:
 
 ```bash
-colcon build --packages-select artemis_b003503_driver artemis_mlx90640_driver artemis_d430_driver artemis_edulite_driver
-colcon test --packages-select artemis_b003503_driver artemis_mlx90640_driver artemis_d430_driver artemis_edulite_driver
-ros2 launch artemis_b003503_driver b003503_driver.launch.py
-ros2 launch artemis_mlx90640_driver mlx90640_driver.launch.py
-ros2 launch artemis_d430_driver d430_driver.launch.py
-ros2 launch artemis_edulite_driver edulite_driver.launch.py
+ip link set can0 up type can bitrate 1000000
 ```
+
+On the Pi, once, install the RealSense USB permission rule:
+
+```bash
+sudo cp docker/99-realsense-libusb.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules && sudo udevadm trigger
+```
+
+```bash
+docker/dev.sh image
+docker/dev.sh up
+docker/dev.sh colcon build --packages-select artemis_b003503_driver artemis_mlx90640_driver artemis_d430_driver artemis_edulite_driver artemis_pico_driver
+docker/dev.sh colcon test --packages-select artemis_b003503_driver artemis_mlx90640_driver artemis_d430_driver artemis_edulite_driver artemis_pico_driver
+docker/dev.sh ros2 launch artemis_b003503_driver b003503_driver.launch.py
+docker/dev.sh ros2 launch artemis_mlx90640_driver mlx90640_driver.launch.py
+docker/dev.sh ros2 launch artemis_d430_driver d430_driver.launch.py
+docker/dev.sh ros2 launch artemis_edulite_driver edulite_driver.launch.py
+docker/dev.sh ros2 launch artemis_pico_driver pico_link.launch.py
+```
+
+`docker/dev.sh shell` is a shell in the container. `docker/dev.sh down` removes it.
 
 ## drivers
 
@@ -31,7 +49,7 @@ The video reads the 1296×972 mode, the whole field of view binned 2×2. The pub
 
 The tests encode and convert pictures in memory. They do not open the camera.
 
-`src/artemis_mlx90640_driver` reads the Melexis MLX90640ESF-BAA on I2C bus 1, address `0x33`. The node is `mlx90640_driver`. It programs chess mode and the 8 Hz refresh, then reads each subpage. A published frame is the subpage that just arrived merged with the previous one, so each pixel is at most one subpage old. The first message waits until both subpages have arrived.
+`src/artemis_mlx90640_driver` reads the Melexis MLX90640ESF-BAA on I2C bus 1, address `0x33`. The node is `mlx90640_driver`. It programs chess mode and the 8 Hz refresh, then reads each subpage. A published frame is the subpage that just arrived merged with the previous one, so each pixel is at most one subpage old. The first message waits until both subpages have arrived. 16 Hz is `refresh_hz: 16` in `config/mlx90640_driver.yaml` plus the Pi I2C clock at 400 kHz. That clock is firmware on the Artemis Pi: `dtparam=i2c_arm_baudrate=400000` in `/boot/firmware/config.txt`, then a reboot. At the default 100 kHz a frame read overlaps the next subpage.
 
 | Topic | Type | Notes |
 |---|---|---|
@@ -53,24 +71,37 @@ The datasheet's closest return at 848×480 is 195 mm, and the far end is about 1
 
 The tests convert Z16 samples and build a camera model. They do not open USB.
 
-`src/artemis_edulite_driver` opens the MKS CANable 2.0 Pro as SocketCAN `can0` (`gs_usb`, candlelight firmware). The node is `edulite_driver`. The twelve RobStride EduLite 05 motors speak extended CAN 2.0 at 1 Mbit/s. **The EduLite frame layout still needs work.** The source is `electrical/components/edulite05/manual.pdf`, and `mechanical/description/contract.yaml` has `can_codec: unwritten`. `encodePosition` and `decodeStatus` refuse the conversion and leave their outputs unchanged, so the node cannot put a guessed frame on the bus. Frames the bus does deliver are counted, including error frames. Each joint in a command is counted once and left off the bus. `/artemis/joint_states` stays unpublished until a status frame can be decoded, because a fabricated zero pose is the calibration pose.
+`src/artemis_edulite_driver` opens the MKS CANable 2.0 Pro as SocketCAN `can0` (`gs_usb`, candlelight firmware). The node is `edulite_driver`. The twelve RobStride EduLite 05 motors speak extended CAN 2.0 at 1 Mbit/s. The frames are the RobStride private protocol: host id `0xAA`, message type in bits 24..28, and a parameter write for the position loop. The first command for a motor writes run mode `1` (`0x7005`), then `loc_ref` (`0x7016`) as a little-endian float in radians, then enable. Later commands write `loc_ref` only. A motor with no command yet stays disabled. Type-2 feedback carries the shaft angle as a big-endian count over ±4π, plus velocity and torque on the type-1 scales (88 rad/s and 34 N·m).
 
 | Topic | Type | Notes |
 |---|---|---|
 | `/artemis/joint_command` | `sensor_msgs/JointState` | Subscribed. `position` is radians. Names are the URDF joint names. An empty `name` with 12 positions uses contracted order: FL, FR, RL, RR, and within each leg hip, thigh, calf. This is `joint_command` in `mechanical/description/contract.yaml` |
+| `/artemis/joint_states` | `sensor_msgs/JointState` | Published at 100 Hz from feedback. `position` radians, `velocity` rad/s, `effort` N·m. A joint is omitted until its first feedback frame, so a missing motor is not reported as the zero pose |
 
-Bring the interface up on the host before launch: `ip link set can0 up type can bitrate 1000000`. The host sets the bitrate; the node only opens the socket. A container sees `can0` with host networking. If the interface is missing, the node reopens it, retrying every second. Parameters are in `config/edulite_driver.yaml`.
+Bring the interface up on the host before launch: `ip link set can0 up type can bitrate 1000000`. The host sets the bitrate; the node only opens the socket. A container sees `can0` with host networking. If the interface is missing, the node reopens it, retrying every second. `motor_ids` is the twelve CAN ids in contracted order and defaults to 1 through 12. `mechanical/description/contract.yaml` still has `can_codec: unwritten`. Parameters are in `config/edulite_driver.yaml`.
 
-The tests check the joint order and that the codec leaves a frame untouched. They do not open a socket.
+The tests check the joint order and the request and feedback bytes. They do not open a socket.
+
+`src/artemis_pico_driver` is the link to the Pico. The node is `pico_link`. There is no `embedded/firmware/README.md`; the lines are the ones in `embedded/firmware/src/main.cpp`. `control` publishes `std_msgs/UInt16` on `/artemis/pico/rate`. This node subscribes to that and writes `RATE <hz>` on the Pico's USB serial, then `STREAM ON`. It does not choose the rate. Until the first rate arrives, the Pico is left on its own clock and is not told to stream.
+
+| Topic | Type | Notes |
+|---|---|---|
+| `/artemis/pico/rate` | `std_msgs/UInt16` | Subscribed. Hertz, 1 to 2000. This is the clock `control` owns |
+| `/artemis/imu` | `sensor_msgs/Imu` | From each `SNAP`. Specific force in the packet is in g and is published in m/s² (`9.81` m/s² per g). Gyro is published in rad/s. `frame_id` `imu_link`. Orientation covariance is -1 |
+| `/artemis/feet` | `std_msgs/Float64MultiArray` | Four voltages from that same `SNAP`, order FL, FR, RL, RR |
+| `/artemis/range` | `sensor_msgs/Range` | TF-Luna distance from that `SNAP`, metres, `frame_id` `tfluna_link`. A `dist_cm` of -1 is not published |
+| `/artemis/scan` | `sensor_msgs/LaserScan` | LD19. Each `LDP` line is one 47-byte packet. A revolution is one scan, `frame_id` `lidar_link` |
+
+The port defaults to `/dev/ttyACM0`. If it is missing, the node reopens it, retrying every second. Parameters are in `config/pico_link.yaml`.
+
+The tests parse `SNAP` and `LDP` lines and assemble one lidar revolution. They do not open a serial port.
 
 ## later
 
-The four drivers above are the easy ones. Left in this directory:
+The drivers above are in this tree. Left in this directory:
 
-- Jazzy container, if it is still absent. The image is not in this folder yet. Prowl's `edge/docker` is the pattern, `ros:jazzy` on Debian 12.
-- Main state machine. This waits until the drivers are integrated. `control` still owns the gait model.
-- Custom publisher from the Pico. The LD19, TF-Luna, MPU6050, and the foot sensors sit on the Pico. The LD19 and the MPU6050 have drivers in Prowl. The link that publishes them onto this graph is still unwritten.
+- Main state machine. This waits until the drivers are integrated. `control` still owns the gait model. It is what publishes `/artemis/pico/rate`.
+- One onboard config, a `.env` or a yaml, so the twelve EduLite CAN ids and the Hz loop rate can be changed in one place. `control` reads that rate and publishes it on `/artemis/pico/rate`. The ids are the `motor_ids` list `edulite_driver` already takes, contracted order FL, FR, RL, RR and within each leg hip, thigh, calf.
 - Custom publisher and subscriber for the Intel NCS2.
-- Custom CANable driver. The node opens `can0`. The EduLite frame codec is the rest of that driver: `encodePosition` and `decodeStatus` have to follow `electrical/components/edulite05/manual.pdf` before a command goes on the bus.
-- MLX90640, brought in line with the FireSight driver and run at 16 Hz. This node publishes at 8 Hz.
-- Host networking on the container, so it can see `can0`. On the host, before launch: `ip link set can0 up type can bitrate 1000000`.
+- MLX90640 at 16 Hz. On the Artemis Pi, add `dtparam=i2c_arm_baudrate=400000` to `/boot/firmware/config.txt` and reboot. The driver cannot set that clock. Then set `refresh_hz: 16` in `config/mlx90640_driver.yaml`. This node publishes at 8 Hz until both are done.
+- On the robot, before the EduLite node is launched: `ip link set can0 up type can bitrate 1000000`. The container already uses the host network.
