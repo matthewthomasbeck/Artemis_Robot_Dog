@@ -18,7 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       libssl-dev \
       libturbojpeg0-dev \
       libudev-dev \
-      libusb-1.0-dev \
+      libusb-1.0-0-dev \
       pkg-config \
       python3-colcon-common-extensions \
       ros-jazzy-launch-ros \
