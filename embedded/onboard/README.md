@@ -6,17 +6,20 @@
 
 `src/` is a ROS 2 Jazzy workspace. Raspberry Pi OS is Debian 12, and Jazzy has no packages for it, so the packages build in `docker/`. The image is `ros:jazzy-ros-base` (Ubuntu 24.04), the same arrangement as Prowl's `edge/docker`. It installs `libcamera-dev` and `libturbojpeg0-dev`, and it builds librealsense 2.56.5 with the userspace USB backend. The D430 is reached through libusb, so the Pi kernel does not need the RealSense patches. The MLX90640 package uses `/dev/i2c-1` only. The Pi's I2C clock wants to be 400 kHz (`dtparam=i2c_arm_baudrate=400000` in `/boot/firmware/config.txt`); at the default 100 kHz an 8 Hz frame read overlaps the next subpage. `build/`, `install/`, and `log/` stay out of git.
 
-Run the commands below from `embedded/onboard` on the Pi. `docker/dev.sh image` builds the image. The first build is slow because librealsense is compiled then. `docker/dev.sh up` starts the container on the host network and passes through `/dev/i2c-1`, the Pico USB serial port, the camera nodes, and USB for the D430. `can0` is visible after the host brings that interface up:
+Run the commands below from `embedded/onboard` on the Pi. `docker/dev.sh image` builds the image. The first build is slow because librealsense is compiled then. `docker/dev.sh up` starts the container on the host network and passes through `/dev/i2c-1`, the Pico USB serial port, the camera nodes, and USB for the D430. The RealSense USB permission rule from `docker/99-realsense-libusb.rules` is already on the Artemis Pi. The CANable on that Pi currently runs the stock CANable2 firmware, USB id `16d0:117e`, and shows up as USB serial. On this boot the Pico is `/dev/ttyACM0` and the CANable is `/dev/ttyACM1`. `can0` appears only after one of the two host steps below. The EduLite driver opens SocketCAN `can0` and does not talk to the adapter itself.
+
+Keep the stock firmware and create `can0` with `slcand`. `-s8` is 1 Mbit/s. Use the CANable by-id path so a rename of `ttyACM1` cannot take the Pico port:
+
+```bash
+sudo apt install -y can-utils
+sudo slcand -o -c -s8 /dev/serial/by-id/usb-Openlight_Labs_CANable2_* can0
+sudo ip link set can0 up
+```
+
+Or flash candlelight firmware that supports this CANable 2.0 Pro, then bring the native interface up:
 
 ```bash
 ip link set can0 up type can bitrate 1000000
-```
-
-On the Pi, once, install the RealSense USB permission rule:
-
-```bash
-sudo cp docker/99-realsense-libusb.rules /etc/udev/rules.d/
-sudo udevadm control --reload-rules && sudo udevadm trigger
 ```
 
 ```bash
@@ -71,14 +74,14 @@ The datasheet's closest return at 848×480 is 195 mm, and the far end is about 1
 
 The tests convert Z16 samples and build a camera model. They do not open USB.
 
-`src/artemis_edulite_driver` opens the MKS CANable 2.0 Pro as SocketCAN `can0` (`gs_usb`, candlelight firmware). The node is `edulite_driver`. The twelve RobStride EduLite 05 motors speak extended CAN 2.0 at 1 Mbit/s. The frames are the RobStride private protocol: host id `0xAA`, message type in bits 24..28, and a parameter write for the position loop. The first command for a motor writes run mode `1` (`0x7005`), then `loc_ref` (`0x7016`) as a little-endian float in radians, then enable. Later commands write `loc_ref` only. A motor with no command yet stays disabled. Type-2 feedback carries the shaft angle as a big-endian count over ±4π, plus velocity and torque on the type-1 scales (88 rad/s and 34 N·m).
+`src/artemis_edulite_driver` opens SocketCAN `can0`. The node is `edulite_driver`. The MKS CANable 2.0 Pro on the Artemis Pi currently runs stock CANable2 firmware, so the host must create `can0` with `slcand` or with candlelight firmware before this node starts. The twelve RobStride EduLite 05 motors speak extended CAN 2.0 at 1 Mbit/s. The frames are the RobStride private protocol: host id `0xAA`, message type in bits 24..28, and a parameter write for the position loop. The first command for a motor writes run mode `1` (`0x7005`), then `loc_ref` (`0x7016`) as a little-endian float in radians, then enable. Later commands write `loc_ref` only. A motor with no command yet stays disabled. Type-2 feedback carries the shaft angle as a big-endian count over ±4π, plus velocity and torque on the type-1 scales (88 rad/s and 34 N·m).
 
 | Topic | Type | Notes |
 |---|---|---|
 | `/artemis/joint_command` | `sensor_msgs/JointState` | Subscribed. `position` is radians. Names are the URDF joint names. An empty `name` with 12 positions uses contracted order: FL, FR, RL, RR, and within each leg hip, thigh, calf. This is `joint_command` in `mechanical/description/contract.yaml` |
 | `/artemis/joint_states` | `sensor_msgs/JointState` | Published at 100 Hz from feedback. `position` radians, `velocity` rad/s, `effort` N·m. A joint is omitted until its first feedback frame, so a missing motor is not reported as the zero pose |
 
-Bring the interface up on the host before launch: `ip link set can0 up type can bitrate 1000000`. The host sets the bitrate; the node only opens the socket. A container sees `can0` with host networking. If the interface is missing, the node reopens it, retrying every second. `motor_ids` is the twelve CAN ids in contracted order and defaults to 1 through 12. `mechanical/description/contract.yaml` still has `can_codec: unwritten`. Parameters are in `config/edulite_driver.yaml`.
+Bring `can0` up on the host before launch, using one of the two commands in the workspace section. The host sets the bitrate; the node only opens the socket. A container sees `can0` with host networking. If the interface is missing, the node reopens it, retrying every second. `motor_ids` is the twelve CAN ids in contracted order and defaults to 1 through 12. `mechanical/description/contract.yaml` still has `can_codec: unwritten`. Parameters are in `config/edulite_driver.yaml`.
 
 The tests check the joint order and the request and feedback bytes. They do not open a socket.
 
@@ -104,4 +107,4 @@ The drivers above are in this tree. Left in this directory:
 - One onboard config, a `.env` or a yaml, so the twelve EduLite CAN ids and the Hz loop rate can be changed in one place. `control` reads that rate and publishes it on `/artemis/pico/rate`. The ids are the `motor_ids` list `edulite_driver` already takes, contracted order FL, FR, RL, RR and within each leg hip, thigh, calf.
 - Custom publisher and subscriber for the Intel NCS2.
 - MLX90640 at 16 Hz. On the Artemis Pi, add `dtparam=i2c_arm_baudrate=400000` to `/boot/firmware/config.txt` and reboot. The driver cannot set that clock. Then set `refresh_hz: 16` in `config/mlx90640_driver.yaml`. This node publishes at 8 Hz until both are done.
-- On the robot, before the EduLite node is launched: `ip link set can0 up type can bitrate 1000000`. The container already uses the host network.
+- On the robot, before the EduLite node is launched: create `can0`. The CANable currently runs stock CANable2 firmware and appears as USB serial, so either start `slcand` on the CANable by-id path at 1 Mbit/s and run `ip link set can0 up`, or flash candlelight firmware that supports this board and run `ip link set can0 up type can bitrate 1000000`. The container already uses the host network.
