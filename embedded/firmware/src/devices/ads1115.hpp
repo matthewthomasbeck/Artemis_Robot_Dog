@@ -11,6 +11,8 @@
 // channel finishes, then true with that channel's bit set in mask.
 // volts[0] is AIN0. Solder order is FL, FR, RL, RR.
 // A miss keeps the previous volts. The caller repeats those on the next SNAP.
+// main drains this on every pass, not on the SNAP tick, so RATE 50 does not
+// hold each foot below 32 Hz.
 
 namespace ads1115 {
 

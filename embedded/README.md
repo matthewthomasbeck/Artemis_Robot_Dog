@@ -106,7 +106,7 @@ These are the devices `onboard/` and `firmware/` run on, read, or command. Actio
 
 - Texas Instruments ADS1115. ADC on the Pico.
 
-  Action rate: 32 Hz on each input. The converter runs at 128 samples per second, and the four inputs share that rate. One `read` finishes one input. `main` currently calls that `read` only on the SNAP tick, so at `RATE 50` each foot updates slower than 32 Hz until the ADC is drained between ticks.
+  Action rate: 32 Hz on each input. The converter runs at 128 samples per second, and the four inputs share that rate. One `read` finishes one input. `main` drains that `read` on every pass, so `RATE 50` sets the SNAP print rate and does not set the foot sample rate.
 
   Input shape: `ads1115::read` takes a `Sample` to fill. The call names no channel; the driver walks AIN0, AIN1, AIN2, AIN3. Init programs single-shot, ±4.096 V, 128 SPS, address `0x48` with ADDR at ground.
 

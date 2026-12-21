@@ -13,8 +13,11 @@
 //
 // UART rows are drained on every pass. The hardware FIFO is 32 bytes, and a
 // slow RATE would overflow it if those sensors were only touched on the tick.
-// I2C rows are read when the clock fires. A new sensor is a poll function and
-// a row. A sensor with its own line also sets emit; the others share SNAP.
+// The ADS1115 is drained on every pass too: one read finishes one foot, and
+// that conversion takes about 8 ms, so a 50 Hz SNAP tick cannot keep each
+// foot at 32 Hz. The IMU is read when the clock fires. A new sensor is a
+// poll function and a row. A sensor with its own line also sets emit; the
+// others share SNAP.
 //
 // SNAP <ms> <seq> <ax_g> <ay_g> <az_g> <gx_dps> <gy_dps> <gz_dps> <temp_c>
 //      <v0> <v1> <v2> <v3> <mask> <dist_cm> <strength> <tfl_temp_c>
@@ -205,7 +208,7 @@ void print_snap(uint32_t ms) {
 // emit is null when the sample rides inside SNAP.
 Device g_devices[] = {
     {"imu", kImuHz, Update::OnTick, &imu::init, &poll_imu, nullptr, {}},
-    {"ads1115", kAdsHz, Update::OnTick, &ads1115::init, &poll_ads, nullptr, {}},
+    {"ads1115", kAdsHz, Update::EveryPass, &ads1115::init, &poll_ads, nullptr, {}},
     {"tfluna", kTflunaHz, Update::EveryPass, &tfluna::init, &poll_tfluna, nullptr, {}},
     {"ld19", kLd19Hz, Update::EveryPass, &ld19::init, &poll_ld19, &emit_ld19, {}},
 };
