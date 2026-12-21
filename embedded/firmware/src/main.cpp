@@ -28,6 +28,7 @@
 #include "devices/ld19.hpp"
 #include "devices/status.hpp"
 #include "devices/tfluna.hpp"
+#include "protocol/line.hpp"
 #include "protocol/snap.hpp"
 
 #include "hardware/watchdog.h"
@@ -36,7 +37,6 @@
 
 #include <cstdint>
 #include <cstdio>
-#include <cstring>
 
 namespace {
 
@@ -49,8 +49,8 @@ constexpr unsigned kAdsHz = static_cast<unsigned>(cfg::ads_sps) / kAdsChannels;
 constexpr unsigned kTflunaHz = 100;
 // 8N1 byte time. The head's revolution is 10 Hz; packets are this fast.
 constexpr unsigned kLd19Hz = cfg::ld19_baud / (10u * static_cast<unsigned>(ld19::raw_bytes));
-constexpr unsigned kRateMinHz = 1;
-constexpr unsigned kRateMaxHz = 2000;
+constexpr unsigned kRateMinHz = protocol::kRateMinHz;
+constexpr unsigned kRateMaxHz = protocol::kRateMaxHz;
 
 // One second at the lidar's packet rate, plus a few. A 1 Hz RATE still
 // forwards every packet that arrived since the previous tick.
@@ -164,14 +164,11 @@ bool poll_ld19() {
 }
 
 void print_ldp(uint32_t ms, const ld19::Packet& packet) {
-    static const char digits[] = "0123456789ABCDEF";
-    char hex[ld19::raw_bytes * 2 + 1];
-    for (int i = 0; i < ld19::raw_bytes; ++i) {
-        hex[2 * i] = digits[packet.raw[i] >> 4];
-        hex[2 * i + 1] = digits[packet.raw[i] & 0x0F];
+    char line[128];
+    protocol::format_ldp(ms, packet.raw, ld19::raw_bytes, line, sizeof(line));
+    if (line[0] != '\0') {
+        std::fputs(line, stdout);
     }
-    hex[ld19::raw_bytes * 2] = '\0';
-    std::printf("LDP %lu %s\n", static_cast<unsigned long>(ms), hex);
 }
 
 void emit_ld19(uint32_t ms) {
@@ -195,25 +192,11 @@ void print_snap(uint32_t ms) {
     const int mask = g_sensors.ads_fresh ? s.mask : 0;
     g_sensors.ads_fresh = false;
     g_sensors.snap.mask = 0;
-    std::printf(
-        "SNAP %lu %lu %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %d %d %d %.6f\n",
-        static_cast<unsigned long>(ms),
-        static_cast<unsigned long>(g_seq),
-        static_cast<double>(s.ax_g),
-        static_cast<double>(s.ay_g),
-        static_cast<double>(s.az_g),
-        static_cast<double>(s.gx_dps),
-        static_cast<double>(s.gy_dps),
-        static_cast<double>(s.gz_dps),
-        static_cast<double>(s.temp_c),
-        static_cast<double>(s.volts[0]),
-        static_cast<double>(s.volts[1]),
-        static_cast<double>(s.volts[2]),
-        static_cast<double>(s.volts[3]),
-        mask,
-        s.dist_cm,
-        s.strength,
-        static_cast<double>(s.tfl_temp_c));
+    protocol::Snap out = s;
+    out.mask = mask;
+    char line[256];
+    protocol::format_snap(out, ms, g_seq, line, sizeof(line));
+    std::fputs(line, stdout);
     g_seq += 1;
 }
 
@@ -226,19 +209,6 @@ Device g_devices[] = {
     {"tfluna", kTflunaHz, Update::EveryPass, &tfluna::init, &poll_tfluna, nullptr, {}},
     {"ld19", kLd19Hz, Update::EveryPass, &ld19::init, &poll_ld19, &emit_ld19, {}},
 };
-
-const char* state_name(DevState state) {
-    switch (state) {
-        case DevState::Ok:
-            return "OK";
-        case DevState::NotFound:
-            return "NOT_FOUND";
-        case DevState::Error:
-            return "ERROR";
-        default:
-            return "NOT_STARTED";
-    }
-}
 
 unsigned fastest_hz() {
     unsigned hz = kRateMinHz;
@@ -262,15 +232,21 @@ void apply_base_rate() {
 }
 
 void print_rate() {
-    std::printf("RATE %u %s\n", g_hz, g_hz_from_pi ? "pi" : "base");
+    char line[32];
+    protocol::format_rate(g_hz, g_hz_from_pi, line, sizeof(line));
+    std::fputs(line, stdout);
 }
 
 void print_status() {
-    std::printf("STATUS");
-    for (const Device& dev : g_devices) {
-        std::printf(" %s=%s", dev.name, state_name(dev.status.state));
+    DevStatus rows[sizeof(g_devices) / sizeof(g_devices[0])];
+    const int count = static_cast<int>(sizeof(g_devices) / sizeof(g_devices[0]));
+    for (int i = 0; i < count; ++i) {
+        rows[i] = g_devices[i].status;
+        rows[i].name = g_devices[i].name;
     }
-    std::printf("\n");
+    char line[160];
+    protocol::format_status(rows, count, line, sizeof(line));
+    std::fputs(line, stdout);
 }
 
 void clear_samples() {
@@ -337,77 +313,49 @@ void service(uint32_t now_us, bool transmit_enabled) {
     g_next_us = time_us_32() + g_period_us;
 }
 
-bool parse_u(const char* text, unsigned& out) {
-    if (text[0] < '0' || text[0] > '9') {
-        return false;
-    }
-    unsigned value = 0;
-    for (const char* p = text; *p != '\0'; ++p) {
-        if (*p < '0' || *p > '9') {
-            return false;
-        }
-        if (value > kRateMaxHz / 10u) {
-            return false;
-        }
-        value = value * 10u + static_cast<unsigned>(*p - '0');
-    }
-    out = value;
-    return true;
-}
-
-void handle_rate(const char* line) {
-    const char* arg = line + 4;
-    if (*arg == '\0') {
-        print_rate();
-        return;
-    }
-    if (*arg != ' ') {
-        std::printf("ERR rate\n");
-        return;
-    }
-    ++arg;
-    if (std::strcmp(arg, "AUTO") == 0) {
-        apply_base_rate();
-        print_rate();
-        return;
-    }
-    unsigned hz = 0;
-    if (!parse_u(arg, hz) || hz < kRateMinHz || hz > kRateMaxHz) {
-        std::printf("ERR rate\n");
-        return;
-    }
-    apply_rate(hz, true);
-    print_rate();
-}
-
-void upper(char* text) {
-    for (; *text != '\0'; ++text) {
-        if (*text >= 'a' && *text <= 'z') {
-            *text = static_cast<char>(*text - 'a' + 'A');
-        }
-    }
-}
-
 void handle_line() {
-    upper(g_line);
-    if (std::strcmp(g_line, "PING") == 0) {
-        std::printf("PONG %s\n", cfg::version);
-    } else if (std::strcmp(g_line, "STATUS") == 0) {
-        print_status();
-    } else if (std::strcmp(g_line, "INIT") == 0) {
-        bring_up();
-        print_status();
-    } else if (std::strcmp(g_line, "STREAM 1") == 0 || std::strcmp(g_line, "STREAM ON") == 0) {
-        g_phase = Phase::Streaming;
-        g_next_us = time_us_32();
-        std::printf("STREAM on\n");
-    } else if (std::strcmp(g_line, "STREAM 0") == 0 || std::strcmp(g_line, "STREAM OFF") == 0) {
-        g_phase = Phase::Idle;
-        std::printf("STREAM off\n");
-    } else if (std::strncmp(g_line, "RATE", 4) == 0) {
-        handle_rate(g_line);
-    } else if (g_line[0] != '\0') {
-        std::printf("ERR unknown command\n");
+    const protocol::Request request = protocol::parse_line(g_line);
+    switch (request.command) {
+        case protocol::Command::Ping:
+            std::printf("PONG %s\n", cfg::version);
+            break;
+        case protocol::Command::Status:
+            print_status();
+            break;
+        case protocol::Command::Init:
+            bring_up();
+            print_status();
+            break;
+        case protocol::Command::StreamOn:
+            g_phase = Phase::Streaming;
+            g_next_us = time_us_32();
+            std::printf("STREAM on\n");
+            break;
+        case protocol::Command::StreamOff:
+            g_phase = Phase::Idle;
+            std::printf("STREAM off\n");
+            break;
+        case protocol::Command::RateQuery:
+            print_rate();
+            break;
+        case protocol::Command::RateAuto:
+            apply_base_rate();
+            print_rate();
+            break;
+        case protocol::Command::RateSet:
+            apply_rate(request.rate_hz, true);
+            print_rate();
+            break;
+        case protocol::Command::RateBad:
+            std::printf("ERR rate\n");
+            break;
+        case protocol::Command::Scan:
+        case protocol::Command::Read:
+        case protocol::Command::Unknown:
+            if (g_line[0] != '\0') {
+                std::printf("ERR unknown command\n");
+            }
+            break;
     }
 }
 

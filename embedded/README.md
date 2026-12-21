@@ -8,7 +8,9 @@ Five processes run here: `pico_link`, `actuators`, `cameras`, `control`, and `ga
 
 This folder holds the software for the Raspberry Pi Pico. The Pico listens to the TF-Luna single-point LiDAR, the ADS1115 with its four thin-film pressure sensors, and the MPU6050 IMU. It packs each round of samples into one SNAP and forwards each LD19 packet as its own LDP line. The MLX90640 is on the Pi, not on this board. The Pico's own clock keeps those sensors concurrent. The Linux scheduler on the Pi never samples them one at a time.
 
-`src/main.cpp` answers PING, STATUS, and STREAM. `src/bus/` and `src/devices/` are the driver stubs. They are not called yet.
+`src/main.cpp` brings up those four sensors, then answers `PING`, `STATUS`, `INIT`, `RATE`, and `STREAM`. Each tick it prints one `SNAP` line. Each LD19 packet is one `LDP` line. The Pico does not speak ROS. It listens on USB serial and prints those lines. `pico_link` on the Pi is the ROS subscriber and publisher: `control` publishes the master rate on `/artemis/pico/rate`, `pico_link` writes `RATE <hz>` and `STREAM ON` to the Pico, and the same node turns each `SNAP` and `LDP` into the sensor topics. The contract figure for that rate is 50 Hz, so the running command is `RATE 50`. Until a `RATE` arrives, the Pico stays on its own clock and `pico_link` does not tell it to stream.
+
+IMU init reads one sample and requires the total acceleration to sit between 0.5 g and 1.5 g. If the dog is tilted or being handled at boot, the IMU is marked `Error` and the loop skips it until `INIT`. Keep the board still while the Pico starts, or send `INIT` after it is still. The Artemis Pico has not been flashed with this image yet.
 
 ## devices
 
@@ -98,13 +100,13 @@ These are the devices `onboard/` and `firmware/` run on, read, or command. Actio
 
   Action rate: 100 Hz. The chip is divided down from its 1 kHz clock (`SMPLRT_DIV` 9) with a 44 Hz digital low-pass. `main` copies the latest sample onto the Pico tick.
 
-  Input shape: `imu::read` takes a `Sample` to fill. The call has no command. Init writes the wake-up, the 44 Hz filter, ±8 g, ±1000 °/s, and the 100 Hz divider. I2C address `0x68` with AD0 at ground.
+  Input shape: `imu::read` takes a `Sample` to fill. The call has no command. Init writes the wake-up, the 44 Hz filter, ±8 g, ±1000 °/s, and the 100 Hz divider. I2C address `0x68` with AD0 at ground. Init then reads one sample and fails if the total acceleration is outside 0.5 g to 1.5 g, so the board wants to be still at boot.
 
   Output shape: `Sample` of seven floats, `ax_g ay_g az_g gx_dps gy_dps gz_dps temp_c`. The Pico prints those seven in `SNAP`. The Pi publishes them in `sensor_msgs/Imu` as m/s² (g times 9.81) and rad/s. The module's read is 14 bytes from register `0x3B`: six big-endian int16 pairs, accelerometer, temperature, then gyroscope. Accelerometer scale is 4096 counts per g. Gyroscope scale is 32.8 counts per °/s. Temperature in °C is the count divided by 340, plus 36.53.
 
 - Texas Instruments ADS1115. ADC on the Pico.
 
-  Action rate: 32 Hz on each input. The converter runs at 128 samples per second, and the four inputs share that rate. One `read` finishes one input.
+  Action rate: 32 Hz on each input. The converter runs at 128 samples per second, and the four inputs share that rate. One `read` finishes one input. `main` currently calls that `read` only on the SNAP tick, so at `RATE 50` each foot updates slower than 32 Hz until the ADC is drained between ticks.
 
   Input shape: `ads1115::read` takes a `Sample` to fill. The call names no channel; the driver walks AIN0, AIN1, AIN2, AIN3. Init programs single-shot, ±4.096 V, 128 SPS, address `0x48` with ADDR at ground.
 
