@@ -31,6 +31,7 @@
 #include "devices/ld19.hpp"
 #include "devices/status.hpp"
 #include "devices/tfluna.hpp"
+#include "pico_light.hpp"
 #include "protocol/line.hpp"
 #include "protocol/snap.hpp"
 
@@ -395,6 +396,7 @@ void read_commands() {
 
 int main() {
     stdio_init_all();
+    pico_light::init();
     watchdog_enable(cfg::watchdog_ms, true);
 
     const absolute_time_t usb_deadline = make_timeout_time_ms(cfg::watchdog_ms);
@@ -411,6 +413,7 @@ int main() {
 
     while (true) {
         watchdog_update();
+        pico_light::update();
         read_commands();
         const uint32_t now_us = time_us_32();
         switch (g_phase) {
