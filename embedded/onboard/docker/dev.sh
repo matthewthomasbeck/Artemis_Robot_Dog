@@ -50,10 +50,13 @@ case "${1:-}" in
       done
       [ -d /run/udev ] && devices+=(-v /run/udev:/run/udev:ro)
       # D430: librealsense uses libusb. The host udev rule is docker/99-realsense-libusb.rules.
+      # NCS2: OpenVINO MYRIAD uses libusb. The host udev rule is docker/97-myriad-usbboot.rules.
+      # USB major 189 lets the container open the stick after it re-enumerates from f63b to 2485.
       # The CANable stays on the host (gs_usb -> can0). This mount does not take that driver.
       [ -d /dev/bus/usb ] && devices+=(-v /dev/bus/usb:/dev/bus/usb)
       "${DOCKER[@]}" run -d --init --name "$CONTAINER" \
         --network host --ipc host \
+        --device-cgroup-rule "c 189:* rmw" \
         -v "$WS:/ws" \
         "${devices[@]}" \
         "$IMAGE" sleep infinity >/dev/null
@@ -73,7 +76,8 @@ case "${1:-}" in
     ;;
   *)
     "${DOCKER[@]}" exec "${TTY[@]}" "$CONTAINER" bash -c \
-      'source /opt/ros/jazzy/setup.bash
+      'source /opt/intel/openvino/setupvars.sh >/dev/null
+       source /opt/ros/jazzy/setup.bash
        [ -f install/setup.bash ] && source install/setup.bash
        exec "$@"' bash "$@"
     ;;

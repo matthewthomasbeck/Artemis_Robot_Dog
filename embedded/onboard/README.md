@@ -4,9 +4,17 @@
 
 ## workspace
 
-`src/` is a ROS 2 Jazzy workspace. Raspberry Pi OS is Debian 12, and Jazzy has no packages for it, so the packages build in `docker/`. The image is `ros:jazzy-ros-base` (Ubuntu 24.04), the same arrangement as Prowl's `edge/docker`. It installs `libcamera-dev` and `libturbojpeg0-dev`, and it builds librealsense 2.56.5 with the userspace USB backend. The D430 is reached through libusb, so the Pi kernel does not need the RealSense patches. The MLX90640 package uses `/dev/i2c-1` only. The Pi's I2C clock wants to be 400 kHz (`dtparam=i2c_arm_baudrate=400000` in `/boot/firmware/config.txt`); at the default 100 kHz an 8 Hz frame read overlaps the next subpage. `build/`, `install/`, and `log/` stay out of git.
+`src/` is a ROS 2 Jazzy workspace. Raspberry Pi OS is Debian 12, and Jazzy has no packages for it, so the packages build in `docker/`. The image is `ros:jazzy-ros-base` (Ubuntu 24.04), the same arrangement as Prowl's `edge/docker`. It installs `libcamera-dev` and `libturbojpeg0-dev`, and it builds librealsense 2.56.5 with the userspace USB backend. The D430 is reached through libusb, so the Pi kernel does not need the RealSense patches. The image also installs the OpenVINO 2022.3.2 ARM64 runtime, the last release with the `MYRIAD` plugin for the NCS2. The MLX90640 package uses `/dev/i2c-1` only. The Pi's I2C clock wants to be 400 kHz (`dtparam=i2c_arm_baudrate=400000` in `/boot/firmware/config.txt`); at the default 100 kHz an 8 Hz frame read overlaps the next subpage. `build/`, `install/`, and `log/` stay out of git.
 
-Run the commands below from `embedded/onboard` on the Pi. `docker/dev.sh image` builds the image. The first build is slow because librealsense is compiled then. `docker/dev.sh up` starts the container on the host network and passes through `/dev/i2c-1`, the Pico USB serial port, the camera nodes, and USB for the D430. The RealSense USB permission rule from `docker/99-realsense-libusb.rules` is already on the Artemis Pi. The CANable on that Pi currently runs the stock CANable2 firmware, USB id `16d0:117e`, and shows up as USB serial. On this boot the Pico is `/dev/ttyACM0` and the CANable is `/dev/ttyACM1`. `can0` appears only after one of the two host steps below. The EduLite driver opens SocketCAN `can0` and does not talk to the adapter itself.
+Run the commands below from `embedded/onboard` on the Pi. `docker/dev.sh image` builds the image. The first build is slow because librealsense is compiled then. `docker/dev.sh up` starts the container on the host network and passes through `/dev/i2c-1`, the Pico USB serial port, the camera nodes, and USB for the D430 and the NCS2. The RealSense USB permission rule from `docker/99-realsense-libusb.rules` is already on the Artemis Pi. The NCS2 rule is `docker/97-myriad-usbboot.rules`. Host Python already lists `MYRIAD`, so that stick is already permitted on this Pi. After an image rebuild, recreate the container so it picks up the new runtime:
+
+```bash
+docker/dev.sh down
+docker/dev.sh image
+docker/dev.sh up
+```
+
+The CANable on that Pi currently runs the stock CANable2 firmware, USB id `16d0:117e`, and shows up as USB serial. On this boot the Pico is `/dev/ttyACM0` and the CANable is `/dev/ttyACM1`. `can0` appears only after one of the two host steps below. The EduLite driver opens SocketCAN `can0` and does not talk to the adapter itself.
 
 Keep the stock firmware and create `can0` with `slcand`. `-s8` is 1 Mbit/s. Use the CANable by-id path so a rename of `ttyACM1` cannot take the Pico port:
 
@@ -113,7 +121,11 @@ Firmware is complete. The Artemis Pico prints `SNAP` and `LDP` on USB serial. `a
 
 1. A Pi publisher for the Pico clock. `pico_link` already subscribes to `/artemis/pico/rate` and writes `RATE <hz>` then `STREAM ON`. Nothing publishes that topic, so a launched `pico_link` never starts the stream. The Hz figure belongs in a yaml file in this tree, the same kind of file the drivers already load, so the value can be committed. The contract figure is 50 Hz (`snap_hz` and `control_hz` in `mechanical/description/contract.yaml`).
 2. Run `edulite_driver` as the CANable publisher and subscriber. The node already subscribes to `/artemis/joint_command` and publishes `/artemis/joint_states` from the encoded shaft angles. Before launch, create `can0` on the host: either `slcand` on the CANable by-id path at 1 Mbit/s, or candlelight firmware and `ip link set can0 up type can bitrate 1000000`. The twelve CAN ids stay the `motor_ids` list in `config/edulite_driver.yaml`, contracted order FL, FR, RL, RR and within each leg hip, thigh, calf.
-3. A publisher and subscriber for the Intel NCS2. There is no NCS2 package in this tree. The node has to take a model whose input and output tensors can change, so a new model does not require rewriting the driver. The contract names the stick `movidius_ncs2` and the OpenVINO device `MYRIAD`.
+3. A publisher and subscriber for the Intel NCS2. OpenVINO 2022.3.2 with the `MYRIAD` plugin is in the Jazzy image. There is no NCS2 ROS package in this tree yet. The node has to take a model whose input and output tensors can change, so a new model does not require rewriting the driver. The contract names the stick `movidius_ncs2` and the OpenVINO device `MYRIAD`. After the rebuilt container is up, this should print `CPU` and `MYRIAD`:
+
+```bash
+docker/dev.sh bash -lc 'g++ -std=c++17 -I/opt/intel/openvino/runtime/include /ws/docker/query_openvino.cpp -lopenvino -o /tmp/query_openvino && /tmp/query_openvino'
+```
 
 Still beside those:
 
