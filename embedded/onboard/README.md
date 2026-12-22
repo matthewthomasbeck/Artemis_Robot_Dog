@@ -36,7 +36,7 @@ docker/dev.sh ros2 launch artemis_pico_driver pico_link.launch.py
 
 `docker/dev.sh shell` is a shell in the container. `docker/dev.sh down` removes it.
 
-`artemis-onboard.service` starts that container on boot. It waits up to 30 s for `/dev/i2c-1` and `/dev/ttyACM0`, recreates the container so the `/dev` nodes match this boot, and runs `docker/dev.sh up`. It does not launch the driver nodes. On the Pi, once:
+`artemis-onboard.service` starts that container on boot. It is already enabled on the Artemis Pi. It waits up to 30 s for `/dev/i2c-1` and `/dev/ttyACM0`, recreates the container so the `/dev` nodes match this boot, and runs `docker/dev.sh up`. It starts the container only. The driver nodes stay off until the later list below is done. To install the unit again:
 
 ```bash
 sudo cp artemis-onboard.service /etc/systemd/system/
@@ -93,11 +93,11 @@ Bring `can0` up on the host before launch, using one of the two commands in the 
 
 The tests check the joint order and the request and feedback bytes. They do not open a socket.
 
-`src/artemis_pico_driver` is the link to the Pico. The node is `pico_link`. The Pico lines, the flash steps, and the LED pattern are in `../firmware/README.md`. `control` publishes `std_msgs/UInt16` on `/artemis/pico/rate`. This node subscribes to that and writes `RATE <hz>` on the Pico's USB serial, then `STREAM ON`. It does not choose the rate. Until the first rate arrives, the Pico is left on its own clock and is not told to stream.
+`src/artemis_pico_driver` is the link to the Pico. The node is `pico_link`. The Pico lines, the flash steps, and the LED pattern are in `../firmware/README.md`. The Artemis Pico already streams `SNAP` and `LDP` on USB serial after `RATE` and `STREAM ON`. This node subscribes to `std_msgs/UInt16` on `/artemis/pico/rate` and writes `RATE <hz>` on the Pico's USB serial, then `STREAM ON`. Nothing in this tree publishes that topic yet. Until the first rate arrives, the Pico is left on its own clock and is not told to stream.
 
 | Topic | Type | Notes |
 |---|---|---|
-| `/artemis/pico/rate` | `std_msgs/UInt16` | Subscribed. Hertz, 1 to 2000. This is the clock `control` owns |
+| `/artemis/pico/rate` | `std_msgs/UInt16` | Subscribed. Hertz, 1 to 2000. The publisher for this clock is still unwritten |
 | `/artemis/imu` | `sensor_msgs/Imu` | From each `SNAP`. Specific force in the packet is in g and is published in m/s² (`9.81` m/s² per g). Gyro is published in rad/s. `frame_id` `imu_link`. Orientation covariance is -1 |
 | `/artemis/feet` | `std_msgs/Float64MultiArray` | Four voltages from that same `SNAP`, order FL, FR, RL, RR |
 | `/artemis/range` | `sensor_msgs/Range` | TF-Luna distance from that `SNAP`, metres, `frame_id` `tfluna_link`. A `dist_cm` of -1 is not published |
@@ -109,10 +109,14 @@ The tests parse `SNAP` and `LDP` lines and assemble one lidar revolution. They d
 
 ## later
 
-The drivers above are in this tree. Left in this directory:
+Firmware is complete. The Artemis Pico prints `SNAP` and `LDP` on USB serial. `artemis-onboard.service` starts the Jazzy container on boot. The camera, thermal, Pico, and EduLite drivers above are in this tree. The RealSense D430 is not on the robot yet. Left in this directory, in this order:
 
-- Main state machine. This waits until the drivers are integrated. `control` still owns the gait model. It is what publishes `/artemis/pico/rate`.
-- One onboard config, a `.env` or a yaml, so the twelve EduLite CAN ids and the Hz loop rate can be changed in one place. `control` reads that rate and publishes it on `/artemis/pico/rate`. The ids are the `motor_ids` list `edulite_driver` already takes, contracted order FL, FR, RL, RR and within each leg hip, thigh, calf.
-- Custom publisher and subscriber for the Intel NCS2.
+1. A Pi publisher for the Pico clock. `pico_link` already subscribes to `/artemis/pico/rate` and writes `RATE <hz>` then `STREAM ON`. Nothing publishes that topic, so a launched `pico_link` never starts the stream. The Hz figure belongs in a yaml file in this tree, the same kind of file the drivers already load, so the value can be committed. The contract figure is 50 Hz (`snap_hz` and `control_hz` in `mechanical/description/contract.yaml`).
+2. Run `edulite_driver` as the CANable publisher and subscriber. The node already subscribes to `/artemis/joint_command` and publishes `/artemis/joint_states` from the encoded shaft angles. Before launch, create `can0` on the host: either `slcand` on the CANable by-id path at 1 Mbit/s, or candlelight firmware and `ip link set can0 up type can bitrate 1000000`. The twelve CAN ids stay the `motor_ids` list in `config/edulite_driver.yaml`, contracted order FL, FR, RL, RR and within each leg hip, thigh, calf.
+3. A publisher and subscriber for the Intel NCS2. There is no NCS2 package in this tree. The node has to take a model whose input and output tensors can change, so a new model does not require rewriting the driver. The contract names the stick `movidius_ncs2` and the OpenVINO device `MYRIAD`.
+
+Still beside those:
+
+- The RealSense D430. The driver is in this tree. The camera is not on the robot yet.
 - MLX90640 at 16 Hz. On the Artemis Pi, add `dtparam=i2c_arm_baudrate=400000` to `/boot/firmware/config.txt` and reboot. The driver cannot set that clock. Then set `refresh_hz: 16` in `config/mlx90640_driver.yaml`. This node publishes at 8 Hz until both are done.
-- On the robot, before the EduLite node is launched: create `can0`. The CANable currently runs stock CANable2 firmware and appears as USB serial, so either start `slcand` on the CANable by-id path at 1 Mbit/s and run `ip link set can0 up`, or flash candlelight firmware that supports this board and run `ip link set can0 up type can bitrate 1000000`. The container already uses the host network.
+- Main state machine. `control` still owns the gait model. This waits until the three items above are running.
