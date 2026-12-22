@@ -60,7 +60,9 @@ case "${1:-}" in
     fi
     ;;
   down)
-    exists && "${DOCKER[@]}" rm -f "$CONTAINER" >/dev/null
+    if exists; then
+      "${DOCKER[@]}" rm -f "$CONTAINER" >/dev/null
+    fi
     ;;
   shell)
     "${DOCKER[@]}" exec "${TTY[@]}" "$CONTAINER" bash
