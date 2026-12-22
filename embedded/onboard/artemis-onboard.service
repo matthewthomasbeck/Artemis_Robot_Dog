@@ -1,0 +1,19 @@
+[Unit]
+Description=Artemis onboard ROS 2 container
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/home/matthewthomasbeck/Projects/Artemis/embedded/onboard
+# USB serial and the CSI nodes can appear a few seconds after boot.
+# A missing Pico still lets the container start; the nodes retry.
+ExecStartPre=/bin/bash -c 'for i in $(seq 1 30); do [ -e /dev/i2c-1 ] && [ -e /dev/ttyACM0 ] && exit 0; sleep 1; done; exit 0'
+# Recreate the container so the /dev nodes match this boot.
+ExecStart=/home/matthewthomasbeck/Projects/Artemis/embedded/onboard/docker/dev.sh down
+ExecStart=/home/matthewthomasbeck/Projects/Artemis/embedded/onboard/docker/dev.sh up
+ExecStop=/home/matthewthomasbeck/Projects/Artemis/embedded/onboard/docker/dev.sh down
+
+[Install]
+WantedBy=multi-user.target

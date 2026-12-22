@@ -28,6 +28,7 @@ add_executable(artemis_pico
   src/devices/ld19.cpp
   src/protocol/line.cpp
   src/protocol/snap.cpp
+  src/pico_light.cpp
 )
 
 target_include_directories(artemis_pico PRIVATE src)
