@@ -36,6 +36,14 @@ docker/dev.sh ros2 launch artemis_pico_driver pico_link.launch.py
 
 `docker/dev.sh shell` is a shell in the container. `docker/dev.sh down` removes it.
 
+`artemis-onboard.service` starts that container on boot. It waits up to 30 s for `/dev/i2c-1` and `/dev/ttyACM0`, recreates the container so the `/dev` nodes match this boot, and runs `docker/dev.sh up`. It does not launch the driver nodes. On the Pi, once:
+
+```bash
+sudo cp artemis-onboard.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now artemis-onboard.service
+```
+
 ## drivers
 
 `src/artemis_b003503_driver` reads the Arducam B003503. The sensor is the OmniVision OV5647 on the Pi's CSI socket. libcamera delivers YUV 4:2:0, and TurboJPEG turns that into `rgb8` and into JPEG. The node is `b003503_driver`.

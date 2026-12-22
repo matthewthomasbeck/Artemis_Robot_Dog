@@ -10,7 +10,7 @@ This folder holds the software for the Raspberry Pi Pico. The Pico listens to th
 
 `src/main.cpp` brings up those four sensors, then answers `PING`, `STATUS`, `INIT`, `RATE`, and `STREAM`. Each tick it prints one `SNAP` line. Each LD19 packet is one `LDP` line. The Pico does not speak ROS. It listens on USB serial and prints those lines. `pico_link` on the Pi is the ROS subscriber and publisher: `control` publishes the master rate on `/artemis/pico/rate`, `pico_link` writes `RATE <hz>` and `STREAM ON` to the Pico, and the same node turns each `SNAP` and `LDP` into the sensor topics. The contract figure for that rate is 50 Hz, so the running command is `RATE 50`. Until a `RATE` arrives, the Pico stays on its own clock and `pico_link` does not tell it to stream.
 
-IMU init reads one sample and requires the total acceleration to sit between 0.5 g and 1.5 g. If the dog is tilted or being handled at boot, the IMU is marked `Error` and the loop skips it until `INIT`. Keep the board still while the Pico starts, or send `INIT` after it is still. The Artemis Pico has not been flashed with this image yet.
+IMU init reads one sample and requires the total acceleration to sit between 0.5 g and 1.5 g. If the dog is tilted or being handled at boot, the IMU is marked `Error` and the loop skips it until `INIT`. Keep the board still while the Pico starts, or send `INIT` after it is still. The Artemis Pico is running this image. `STATUS` reports `imu`, `ads1115`, `tfluna`, and `ld19`. `STREAM ON` prints `SNAP` and `LDP` lines.
 
 ## devices
 
