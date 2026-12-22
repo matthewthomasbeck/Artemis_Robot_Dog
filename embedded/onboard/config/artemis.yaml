@@ -1,0 +1,11 @@
+# Artemis onboard robot config. YAML is the ROS 2 C++ parameter format, and this
+# file is committed. Each driver still keeps its own node parameters under
+# src/*/config/. This file holds the robot-level values those nodes will share.
+#
+# Pico. The Pi writes RATE <hz> and STREAM ON or STREAM OFF on USB serial.
+# rate_hz is the SNAP clock, 1 to 2000. 50 is snap_hz in
+# mechanical/description/contract.yaml. stream true is STREAM ON after that RATE.
+
+pico:
+  rate_hz: 50
+  stream: true

@@ -4,7 +4,8 @@
 FROM ros:jazzy-ros-base
 
 # libcamera and TurboJPEG for the OV5647. librealsense is built below for the
-# D430. i2c-tools and can-utils are for checking the bus from a shell.
+# D430. OpenVINO 2022.3.2 is the NCS2 runtime. i2c-tools and can-utils are for
+# checking the bus from a shell.
 RUN apt-get update && apt-get install -y --no-install-recommends \
       build-essential \
       ca-certificates \
@@ -15,9 +16,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       libcamera-dev \
       libcamera-ipa \
       libcamera-tools \
+      libpugixml1v5 \
       libssl-dev \
       libturbojpeg0-dev \
       libudev-dev \
+      libusb-1.0-0 \
       libusb-1.0-0-dev \
       pkg-config \
       python3-colcon-common-extensions \
@@ -47,6 +50,26 @@ RUN curl -fsSL -o /tmp/librealsense.tar.gz \
     && ldconfig \
     && rm -rf /tmp/librealsense /tmp/librealsense.tar.gz
 
+# Last OpenVINO release with the MYRIAD plugin. This ARM64 runtime archive
+# includes libopenvino_intel_myriad_plugin.so. The image is aarch64 only.
+ARG OPENVINO_BUILD=2022.3.2.9279.e2c7e4d7b4d
+ARG OPENVINO_SHA256=6a02eaf763418e398e1e833462dca2c8e49ebf942a49f5642d93378710c01d51
+RUN test "$(uname -m)" = aarch64 \
+    && curl -fsSL -o /tmp/openvino.tgz \
+      "https://storage.openvinotoolkit.org/repositories/openvino/packages/2022.3.2/linux/l_openvino_toolkit_debian9_${OPENVINO_BUILD}_arm64.tgz" \
+    && echo "${OPENVINO_SHA256}  /tmp/openvino.tgz" | sha256sum -c - \
+    && mkdir -p /opt/intel \
+    && tar -xzf /tmp/openvino.tgz -C /opt/intel \
+    && mv "/opt/intel/l_openvino_toolkit_debian9_${OPENVINO_BUILD}_arm64" /opt/intel/openvino \
+    && test -f /opt/intel/openvino/runtime/lib/aarch64/libopenvino_intel_myriad_plugin.so \
+    && echo /opt/intel/openvino/runtime/lib/aarch64 > /etc/ld.so.conf.d/openvino.conf \
+    && ldconfig \
+    && rm -f /tmp/openvino.tgz
+
+ENV INTEL_OPENVINO_DIR=/opt/intel/openvino
+ENV OpenVINO_DIR=/opt/intel/openvino/runtime/cmake
+ENV LD_LIBRARY_PATH=/opt/intel/openvino/runtime/lib/aarch64
+
 # Run as the host user so colcon's build/ install/ log/ stay owned by them.
 # The base image already has uid 1000 (ubuntu); only add a user for other uids.
 ARG UID=1000
@@ -55,6 +78,7 @@ RUN getent group "${GID}" >/dev/null || groupadd -g "${GID}" dev; \
     getent passwd "${UID}" >/dev/null || useradd -m -u "${UID}" -g "${GID}" -s /bin/bash dev
 
 RUN printf '%s\n' \
+      'source /opt/intel/openvino/setupvars.sh >/dev/null' \
       'source /opt/ros/jazzy/setup.bash' \
       '[ -f /ws/install/setup.bash ] && source /ws/install/setup.bash' \
       >> /etc/bash.bashrc
