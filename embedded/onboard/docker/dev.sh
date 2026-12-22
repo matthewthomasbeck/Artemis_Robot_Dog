@@ -21,8 +21,11 @@ WS="$(cd "$(dirname "$0")/.." && pwd)"
 DOCKER=(docker)
 docker info >/dev/null 2>&1 || DOCKER=(sudo docker)
 
+# -t is only for an interactive shell. On a short exec it can drop the
+# command output when the pseudo-TTY closes.
 TTY=(-i)
-[ -t 0 ] && [ -t 1 ] && TTY+=(-t -e "TERM=${TERM:-xterm}")
+SHELL_TTY=(-i)
+[ -t 0 ] && [ -t 1 ] && SHELL_TTY+=(-t -e "TERM=${TERM:-xterm}")
 
 exists() { "${DOCKER[@]}" container inspect "$CONTAINER" >/dev/null 2>&1; }
 running() { [ "$("${DOCKER[@]}" container inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null)" = true ]; }
@@ -68,7 +71,7 @@ case "${1:-}" in
     fi
     ;;
   shell)
-    "${DOCKER[@]}" exec "${TTY[@]}" "$CONTAINER" bash
+    "${DOCKER[@]}" exec "${SHELL_TTY[@]}" "$CONTAINER" bash
     ;;
   "")
     sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'

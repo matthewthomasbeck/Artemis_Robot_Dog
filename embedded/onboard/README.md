@@ -42,7 +42,7 @@ docker/dev.sh ros2 launch artemis_edulite_driver edulite_driver.launch.py
 docker/dev.sh ros2 launch artemis_pico_driver pico_link.launch.py
 ```
 
-`docker/dev.sh shell` is a shell in the container. `docker/dev.sh down` removes it.
+`docker/dev.sh shell` is a shell in the container. `docker/dev.sh down` removes it. The workspace is mounted at `/ws`, so ROS logs written under `/ws/log` are `embedded/onboard/log` on the Pi. `docker logs artemis-onboard-dev` only shows the container's idle process. A node launched with `docker/dev.sh ros2 launch` prints to that terminal.
 
 `artemis-onboard.service` starts that container on boot. It is already enabled on the Artemis Pi. It waits up to 30 s for `/dev/i2c-1` and `/dev/ttyACM0`, recreates the container so the `/dev` nodes match this boot, and runs `docker/dev.sh up`. It starts the container only. The driver nodes stay off until the later list below is done. To install the unit again:
 
