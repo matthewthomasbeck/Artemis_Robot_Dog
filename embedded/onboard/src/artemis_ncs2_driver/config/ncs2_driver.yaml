@@ -1,0 +1,13 @@
+ncs2_driver:
+  ros__parameters:
+    # OpenVINO IR. The matching .bin sits beside the .xml. The container sees
+    # this workspace at /ws, so this path is embedded/onboard/models/model.xml.
+    model_path: /ws/models/model.xml
+    device: MYRIAD          # contract openvino_device
+    input_prefix: /artemis/ncs2/in
+    output_prefix: /artemis/ncs2/out
+    # One-input and one-output models also use these two topics.
+    input_alias: /artemis/ncs2/input
+    output_alias: /artemis/ncs2/output
+    io_topic: /artemis/ncs2/io
+    stats_period: 5.0       # s between rate log lines, 0 = off

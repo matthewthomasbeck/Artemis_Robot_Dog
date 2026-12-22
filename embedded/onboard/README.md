@@ -33,13 +33,14 @@ ip link set can0 up type can bitrate 1000000
 ```bash
 docker/dev.sh image
 docker/dev.sh up
-docker/dev.sh colcon build --packages-select artemis_b003503_driver artemis_mlx90640_driver artemis_d430_driver artemis_edulite_driver artemis_pico_driver
-docker/dev.sh colcon test --packages-select artemis_b003503_driver artemis_mlx90640_driver artemis_d430_driver artemis_edulite_driver artemis_pico_driver
+docker/dev.sh colcon build --packages-select artemis_b003503_driver artemis_mlx90640_driver artemis_d430_driver artemis_edulite_driver artemis_pico_driver artemis_ncs2_driver
+docker/dev.sh colcon test --packages-select artemis_b003503_driver artemis_mlx90640_driver artemis_d430_driver artemis_edulite_driver artemis_pico_driver artemis_ncs2_driver
 docker/dev.sh ros2 launch artemis_b003503_driver b003503_driver.launch.py
 docker/dev.sh ros2 launch artemis_mlx90640_driver mlx90640_driver.launch.py
 docker/dev.sh ros2 launch artemis_d430_driver d430_driver.launch.py
 docker/dev.sh ros2 launch artemis_edulite_driver edulite_driver.launch.py
 docker/dev.sh ros2 launch artemis_pico_driver pico_link.launch.py
+docker/dev.sh ros2 launch artemis_ncs2_driver ncs2_driver.launch.py
 ```
 
 `docker/dev.sh shell` is a shell in the container. `docker/dev.sh down` removes it. The workspace is mounted at `/ws`, so ROS logs written under `/ws/log` are `embedded/onboard/log` on the Pi. `docker logs artemis-onboard-dev` only shows the container's idle process. A node launched with `docker/dev.sh ros2 launch` prints to that terminal.
@@ -115,17 +116,31 @@ The port defaults to `/dev/ttyACM0`. If it is missing, the node reopens it, retr
 
 The tests parse `SNAP` and `LDP` lines and assemble one lidar revolution. They do not open a serial port.
 
+`src/artemis_ncs2_driver` loads one OpenVINO IR onto the Intel NCS2. The node is `ncs2_driver`. OpenVINO 2022.3.2 in the Jazzy image compiles that IR for `MYRIAD`. Ports, shapes, and element types come from the compiled model, so a new IR does not need a driver change. ROS tensors are `Float32MultiArray`. The node converts to and from the model's own type (`f32`, `f16`, `i32`, `u8`). Inference runs when every input has a sample, using the latest values. The IR belongs at `models/model.xml`, with the matching `.bin` beside it. The container sees that as `/ws/models/model.xml`.
+
+| Topic | Type | Notes |
+|---|---|---|
+| `/artemis/ncs2/in/<port>` | `std_msgs/Float32MultiArray` | Subscribed. One topic per model input. `<port>` is the OpenVINO tensor name with non-alphanumeric bytes turned into `_` |
+| `/artemis/ncs2/out/<port>` | `std_msgs/Float32MultiArray` | Published after each infer. One topic per model output. `layout.dim` carries that port's shape |
+| `/artemis/ncs2/input` | `std_msgs/Float32MultiArray` | Subscribed only when the model has one input. Same tensor as that input's `/in/` topic |
+| `/artemis/ncs2/output` | `std_msgs/Float32MultiArray` | Published only when the model has one output. Same tensor as that output's `/out/` topic |
+| `/artemis/ncs2/io` | `std_msgs/String` | Port list after the model loads: name, element type, shape, and topic. Transient local |
+
+The data length on an input must equal the product of that port's shape. A mismatch is dropped. Dynamic shapes are rejected; the NCS2 wants a fixed IR. If the stick or the IR is missing, the node retries every second. Parameters are in `config/ncs2_driver.yaml`. The contract names the stick `movidius_ncs2` and the OpenVINO device `MYRIAD`. After the container is up, this should print `CPU` and `MYRIAD`:
+
+```bash
+docker/dev.sh bash /ws/docker/check_openvino.sh
+```
+
+The tests pack shapes, topic names, and float16 conversion. They do not open the stick.
+
 ## later
 
-Firmware is complete. The Artemis Pico prints `SNAP` and `LDP` on USB serial. `artemis-onboard.service` starts the Jazzy container on boot. The camera, thermal, Pico, and EduLite drivers above are in this tree. The RealSense D430 is not on the robot yet. Left in this directory, in this order:
+Firmware is complete. The Artemis Pico prints `SNAP` and `LDP` on USB serial. `artemis-onboard.service` starts the Jazzy container on boot. The camera, thermal, Pico, EduLite, and NCS2 drivers above are in this tree. The RealSense D430 is not on the robot yet. Left in this directory, in this order:
 
 1. A Pi publisher for the Pico clock. `pico_link` already subscribes to `/artemis/pico/rate` and writes `RATE <hz>` then `STREAM ON`. Nothing publishes that topic, so a launched `pico_link` never starts the stream. The Hz figure belongs in a yaml file in this tree, the same kind of file the drivers already load, so the value can be committed. The contract figure is 50 Hz (`snap_hz` and `control_hz` in `mechanical/description/contract.yaml`).
 2. Run `edulite_driver` as the CANable publisher and subscriber. The node already subscribes to `/artemis/joint_command` and publishes `/artemis/joint_states` from the encoded shaft angles. Before launch, create `can0` on the host: either `slcand` on the CANable by-id path at 1 Mbit/s, or candlelight firmware and `ip link set can0 up type can bitrate 1000000`. The twelve CAN ids stay the `motor_ids` list in `config/edulite_driver.yaml`, contracted order FL, FR, RL, RR and within each leg hip, thigh, calf.
-3. A publisher and subscriber for the Intel NCS2. OpenVINO 2022.3.2 with the `MYRIAD` plugin is in the Jazzy image. There is no NCS2 ROS package in this tree yet. The node has to take a model whose input and output tensors can change, so a new model does not require rewriting the driver. The contract names the stick `movidius_ncs2` and the OpenVINO device `MYRIAD`. After the rebuilt container is up, this should print `CPU` and `MYRIAD`:
-
-```bash
-docker/dev.sh bash -lc 'g++ -std=c++17 -I/opt/intel/openvino/runtime/include /ws/docker/query_openvino.cpp -lopenvino -o /tmp/query_openvino && /tmp/query_openvino'
-```
+3. Run `ncs2_driver` as the NCS2 publisher and subscriber. Copy the OpenVINO IR to `models/model.xml` and the matching `.bin` beside it, then launch the node. Until that IR is present the node retries every second. `control` still owns the gait model; this driver only carries the tensors the compiled IR names.
 
 Still beside those:
 

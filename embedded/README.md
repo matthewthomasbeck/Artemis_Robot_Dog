@@ -26,11 +26,11 @@ These are the devices `onboard/` and `firmware/` run on, read, or command. Actio
 
 - Intel Neural Compute Stick 2 (NCSM2485.DK). USB device on the Pi. The gait adjustment model runs here.
 
-  Action rate: unset. The gait model is described as running as fast as the stick can. No loop in this tree calls it.
+  Action rate: as fast as the stick finishes an infer, once every model input has a sample. `control` still owns the gait loop.
 
-  Input shape: unwritten. There is no NCS2 driver yet.
+  Input shape: `std_msgs/Float32MultiArray` on `/artemis/ncs2/in/<port>`, one topic per compiled IR input. A one-input model also accepts `/artemis/ncs2/input`. The data length must match that port's shape. Shapes and element types come from the IR, so a new model does not rewrite the driver.
 
-  Output shape: unwritten. There is no NCS2 driver yet.
+  Output shape: `std_msgs/Float32MultiArray` on `/artemis/ncs2/out/<port>`, one topic per compiled IR output. A one-output model also publishes `/artemis/ncs2/output`. `/artemis/ncs2/io` lists each port's name, type, shape, and topic after the model loads.
 
 - Arducam B003503. CSI camera on the Pi. The sensor is the OmniVision OV5647.
 
