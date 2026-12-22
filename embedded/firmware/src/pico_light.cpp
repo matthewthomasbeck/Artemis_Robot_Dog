@@ -13,11 +13,13 @@ constexpr unsigned kLedPin = PICO_DEFAULT_LED_PIN;
 constexpr unsigned kLedPin = 25;
 #endif
 
-// One cycle is 1 s: flash, gap, flash, dark.
-constexpr uint32_t kFlash1OnMs = 40;
-constexpr uint32_t kFlashGapMs = 60;
-constexpr uint32_t kFlash2OnMs = 40;
-constexpr uint32_t kCycleMs = 1000;
+// FAA 14 CFR 25.1401: 40 to 100 anticollision cycles per minute.
+// 40 per minute is the slow end. The two pulses are long enough to read
+// as flashes on the Pico LED; the regulation does not fix that width.
+constexpr uint32_t kFlash1OnMs = 90;
+constexpr uint32_t kFlashGapMs = 90;
+constexpr uint32_t kFlash2OnMs = 90;
+constexpr uint32_t kCycleMs = 1500;
 
 repeating_timer_t g_timer{};
 bool g_timer_on = false;
