@@ -93,7 +93,7 @@ Bring `can0` up on the host before launch, using one of the two commands in the 
 
 The tests check the joint order and the request and feedback bytes. They do not open a socket.
 
-`src/artemis_pico_driver` is the link to the Pico. The node is `pico_link`. There is no `embedded/firmware/README.md`; the lines are the ones in `embedded/firmware/src/main.cpp`. `control` publishes `std_msgs/UInt16` on `/artemis/pico/rate`. This node subscribes to that and writes `RATE <hz>` on the Pico's USB serial, then `STREAM ON`. It does not choose the rate. Until the first rate arrives, the Pico is left on its own clock and is not told to stream.
+`src/artemis_pico_driver` is the link to the Pico. The node is `pico_link`. The Pico lines, the flash steps, and the LED pattern are in `../firmware/README.md`. `control` publishes `std_msgs/UInt16` on `/artemis/pico/rate`. This node subscribes to that and writes `RATE <hz>` on the Pico's USB serial, then `STREAM ON`. It does not choose the rate. Until the first rate arrives, the Pico is left on its own clock and is not told to stream.
 
 | Topic | Type | Notes |
 |---|---|---|

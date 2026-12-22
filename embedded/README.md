@@ -8,9 +8,9 @@ Five processes run here: `pico_link`, `actuators`, `cameras`, `control`, and `ga
 
 This folder holds the software for the Raspberry Pi Pico. The Pico listens to the TF-Luna single-point LiDAR, the ADS1115 with its four thin-film pressure sensors, and the MPU6050 IMU. It packs each round of samples into one SNAP and forwards each LD19 packet as its own LDP line. The MLX90640 is on the Pi, not on this board. The Pico's own clock keeps those sensors concurrent. The Linux scheduler on the Pi never samples them one at a time.
 
-`src/main.cpp` brings up those four sensors, then answers `PING`, `STATUS`, `INIT`, `RATE`, and `STREAM`. Each tick it prints one `SNAP` line. Each LD19 packet is one `LDP` line. The Pico does not speak ROS. It listens on USB serial and prints those lines. `pico_link` on the Pi is the ROS subscriber and publisher: `control` publishes the master rate on `/artemis/pico/rate`, `pico_link` writes `RATE <hz>` and `STREAM ON` to the Pico, and the same node turns each `SNAP` and `LDP` into the sensor topics. The contract figure for that rate is 50 Hz, so the running command is `RATE 50`. Until a `RATE` arrives, the Pico stays on its own clock and `pico_link` does not tell it to stream.
+`src/main.cpp` brings up those four sensors, then answers `PING`, `STATUS`, `INIT`, `RATE`, and `STREAM`. Each tick it prints one `SNAP` line. Each LD19 packet is one `LDP` line. Command parsing is `src/protocol/line.cpp`. `SNAP` and `LDP` formatting is `src/protocol/snap.cpp`. The onboard LED is `src/pico_light.cpp`. The Pico does not speak ROS. It listens on USB serial and prints those lines. `pico_link` on the Pi is the ROS subscriber and publisher: `control` publishes the master rate on `/artemis/pico/rate`, `pico_link` writes `RATE <hz>` and `STREAM ON` to the Pico, and the same node turns each `SNAP` and `LDP` into the sensor topics. The contract figure for that rate is 50 Hz, so the running command is `RATE 50`. Until a `RATE` arrives, the Pico stays on its own clock and `pico_link` does not tell it to stream. Build, flash, and the serial lines are in `firmware/README.md`.
 
-IMU init reads one sample and requires the total acceleration to sit between 0.5 g and 1.5 g. If the dog is tilted or being handled at boot, the IMU is marked `Error` and the loop skips it until `INIT`. Keep the board still while the Pico starts, or send `INIT` after it is still. The Artemis Pico is running this image. `STATUS` reports `imu`, `ads1115`, `tfluna`, and `ld19`. `STREAM ON` prints `SNAP` and `LDP` lines.
+IMU init reads one sample and requires the total acceleration to sit between 0.5 g and 1.5 g. If the dog is tilted or being handled at boot, the IMU is marked `Error` and the loop skips it until `INIT`. Keep the board still while the Pico starts, or send `INIT` after it is still. The Artemis Pico is running this image. `STATUS` reports `imu`, `ads1115`, `tfluna`, and `ld19`. `STREAM ON` prints `SNAP` and `LDP` lines. The green LED double-flashes at 40 cycles per minute while the image runs.
 
 ## devices
 
@@ -62,7 +62,7 @@ These are the devices `onboard/` and `firmware/` run on, read, or command. Actio
 
   Input shape: `write` takes a `CanFrame`: `uint32_t id`, `uint8_t len`, `uint8_t data[8]`, and flags for extended, remote, and error. `open` takes the interface name `can0`. The host sets the bitrate before launch; this driver does not.
 
-  Output shape: `read` fills that same `CanFrame`. The adapter's USB payload is the CAN frame, candlelight firmware on `gs_usb`.
+  Output shape: `read` fills that same `CanFrame`. The adapter on the Artemis Pi currently runs stock CANable2 firmware and appears as USB serial. The host creates `can0` with `slcand`, or with candlelight firmware on `gs_usb`.
 
 - RobStride EduLite 05, twelve. CAN actuators behind the CANable.
 
@@ -78,7 +78,7 @@ These are the devices `onboard/` and `firmware/` run on, read, or command. Actio
 
   Input shape: `std_msgs/UInt16` on `/artemis/pico/rate`. The driver writes `RATE <hz>\n` for 1 to 2000 Hz, then `STREAM ON\n`. The firmware also accepts `RATE AUTO`, `STREAM OFF`, `PING`, `STATUS`, and `INIT`. The running node sends the rate and `STREAM ON`.
 
-  Output shape: the Pico prints one `SNAP` line per tick and one `LDP` line per LD19 packet. `SNAP` is `ms seq ax_g ay_g az_g gx_dps gy_dps gz_dps temp_c v0 v1 v2 v3 mask dist_cm strength tfl_temp_c`. `LDP` is `ms` plus 94 hex characters. The Pi driver turns one `SNAP` into a `sensor_msgs/Imu` (m/s² and rad/s), a `std_msgs/Float64MultiArray` of the four voltages, and a `sensor_msgs/Range` in metres when `dist_cm` is 0 or more. One finished LD19 revolution becomes a 360-bin `sensor_msgs/LaserScan`.
+  Output shape: the Pico prints one `SNAP` line per tick and one `LDP` line per LD19 packet. `SNAP` is `ms seq ax_g ay_g az_g gx_dps gy_dps gz_dps temp_c v0 v1 v2 v3 mask dist_cm strength tfl_temp_c`. `LDP` is `ms` plus 94 hex characters. The onboard LED on GP25 double-flashes at 40 cycles per minute. The Pi driver turns one `SNAP` into a `sensor_msgs/Imu` (m/s² and rad/s), a `std_msgs/Float64MultiArray` of the four voltages, and a `sensor_msgs/Range` in metres when `dist_cm` is 0 or more. One finished LD19 revolution becomes a 360-bin `sensor_msgs/LaserScan`.
 
 - Benewake TF-Luna. Single-point LiDAR on the Pico.
 
