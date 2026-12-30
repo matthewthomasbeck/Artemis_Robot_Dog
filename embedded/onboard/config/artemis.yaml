@@ -9,3 +9,11 @@
 pico:
   rate_hz: 50
   stream: true
+
+# Raspberry Pi. rate_hz is the main loop clock, 50 is control_hz in
+# mechanical/description/contract.yaml. mode selects the loop behavior;
+# hardware_testing is the current onboard bring-up mode.
+
+raspberrypi:
+  rate_hz: 50
+  mode: hardware_testing
