@@ -1,6 +1,6 @@
 ## processes
 
-`pico_link`, `actuators`, `cameras`, and `control` are the ROS 2 graph in `../README.md`. `gateway_link` is the fifth process. It pushes the regular camera stream and the sensor and actuator JSON to `gateway/stream/`, and it accepts an operator command from that program. The command is not a joint target. `actuators` still owns CAN. The EduLite driver commands those motors on `can0`. `control` still owns the gait model.
+`pico_link`, `actuators`, `cameras`, and `control` are the ROS 2 graph in `../README.md`. `gateway_link` is the fifth process. It pushes the regular camera stream and the sensor and actuator JSON to `gateway/stream/`, and it accepts an operator command from that program. The command is not a joint target. Thermal and depth frames leave this Pi as the raw images the drivers publish. Camera fusion for the operator runs off this computer, on `gateway/` or on `inference/`. `actuators` still owns CAN. The EduLite driver commands those motors on `can0`. `control` still owns the gait model.
 
 ## workspace
 
