@@ -8,8 +8,8 @@
 
 ## panels
 
-`src/video/VideoPanel.tsx` shows the regular camera stream. `src/telemetry/TelemetryPanel.tsx` shows the sensor, actuator, and inference diagnostics. `src/control/DriveControls.tsx` is the command control.
+`src/video/VideoPanel.tsx` shows the regular camera stream. A fused view of the regular camera, the thermal camera, and the depth camera is a later panel. That fusion is built off the robot, on `gateway/` or on `inference/`. The website toggles the view and can shift one camera against another. `src/telemetry/TelemetryPanel.tsx` shows the sensor, actuator, and inference diagnostics. `src/control/DriveControls.tsx` is the command control.
 
 ## relationships
 
-A person logs in, picks a dog, and receives a session ticket. The video panel and the telemetry panel then read the streams `gateway/` posted. A command travels from `DriveControls` to `cloud/backend/` to `gateway/`, and then to `embedded/onboard/` or to `inference/`.
+A person logs in, picks a dog, and receives a session ticket. The video panel and the telemetry panel then read the streams `gateway/` posted. A fused camera view, when it exists, is built off the robot and can join that video panel. A command travels from `DriveControls` to `cloud/backend/` to `gateway/`, and then to `embedded/onboard/` or to `inference/`.

@@ -4,7 +4,7 @@
 
 ## streams
 
-`PreviewController` accepts the regular camera stream from `gateway/` and serves it to a person who holds a session ticket. `TelemetryController` does the same for the JSON stream: sensor and actuator readings from `embedded/onboard/`, and diagnostics from `inference/`. `routes/channels.php` names those two streams. Thermal frames, depth frames, and desktop model frames stay on the gateway network.
+`PreviewController` accepts the regular camera stream from `gateway/` and serves it to a person who holds a session ticket. `TelemetryController` does the same for the JSON stream: sensor and actuator readings from `embedded/onboard/`, and diagnostics from `inference/`. `routes/channels.php` names those two streams. Thermal frames, depth frames, and desktop model frames stay on the gateway network. Camera fusion of those local frames stays off the robot Pi, on `gateway/` or on `inference/`.
 
 ## commands
 
