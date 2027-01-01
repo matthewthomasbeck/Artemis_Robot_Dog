@@ -129,7 +129,7 @@ The tests parse `SNAP` and `LDP` lines and assemble one lidar revolution. They d
 The data length on an input must equal the product of that port's shape. A mismatch is dropped. Dynamic shapes are rejected; the NCS2 wants a fixed IR. If the stick or the IR is missing, the node retries every second. Parameters are in `config/ncs2_driver.yaml`. The contract names the stick `movidius_ncs2` and the OpenVINO device `MYRIAD`. After the container is up, this should print `CPU` and `MYRIAD`:
 
 ```bash
-docker/dev.sh bash /ws/docker/check_openvino.sh
+../../scripts/embedded/check_openvino.sh
 ```
 
 The tests pack shapes, topic names, and float16 conversion. They do not open the stick.
