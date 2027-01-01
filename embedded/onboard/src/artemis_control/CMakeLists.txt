@@ -10,7 +10,6 @@ add_compile_options(-Wall -Wextra -Wpedantic)
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
-find_package(sensor_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 
 add_library(artemis_control_config STATIC src/config.cpp)
@@ -21,7 +20,6 @@ target_include_directories(control_node PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/incl
 target_link_libraries(control_node PRIVATE
   artemis_control_config
   rclcpp::rclcpp
-  ${sensor_msgs_TARGETS}
   ${std_msgs_TARGETS}
 )
 
