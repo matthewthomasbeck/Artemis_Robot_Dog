@@ -10,6 +10,7 @@
 #include <sensor_msgs/msg/imu.hpp>
 #include <sensor_msgs/msg/laser_scan.hpp>
 #include <sensor_msgs/msg/range.hpp>
+#include <std_msgs/msg/bool.hpp>
 #include <std_msgs/msg/float64_multi_array.hpp>
 #include <std_msgs/msg/u_int16.hpp>
 
@@ -25,8 +26,14 @@ namespace
 using sensor_msgs::msg::Imu;
 using sensor_msgs::msg::LaserScan;
 using sensor_msgs::msg::Range;
+using std_msgs::msg::Bool;
 using std_msgs::msg::Float64MultiArray;
 using std_msgs::msg::UInt16;
+
+rclcpp::QoS latched()
+{
+  return rclcpp::QoS(1).transient_local().reliable();
+}
 
 constexpr auto kReadWait = std::chrono::milliseconds(50);
 constexpr auto kReopenEvery = std::chrono::seconds(1);
@@ -34,9 +41,10 @@ constexpr std::size_t kMaxBuffer = 65536;
 
 }  // namespace
 
-// Talks to the Pico over USB serial. control publishes the loop rate; this node
-// forwards it as `RATE <hz>` and does not choose a rate of its own. Each SNAP
-// line is published as imu, feet, and range. LDP lines assemble one lidar revolution.
+// Talks to the Pico over USB serial. control publishes the loop rate and
+// STREAM ON or STREAM OFF; this node forwards those as USB lines and does not
+// choose a rate of its own. Each SNAP line is published as imu, feet, and
+// range. LDP lines assemble one lidar revolution.
 class PicoNode : public rclcpp::Node
 {
 public:
@@ -45,6 +53,7 @@ public:
   {
     port_path_ = declare_parameter("port", std::string("/dev/ttyACM0"));
     rate_topic_ = declare_parameter("rate_topic", std::string("/artemis/pico/rate"));
+    stream_topic_ = declare_parameter("stream_topic", std::string("/artemis/pico/stream"));
     imu_frame_ = declare_parameter("imu_frame", std::string("imu_link"));
     range_frame_ = declare_parameter("range_frame", std::string("tfluna_link"));
     lidar_frame_ = declare_parameter("lidar_frame", std::string("lidar_link"));
@@ -60,15 +69,19 @@ public:
     range_pub_ = create_publisher<Range>("/artemis/range", sensor_qos);
     scan_pub_ = create_publisher<LaserScan>("/artemis/scan", sensor_qos);
     rate_sub_ = create_subscription<UInt16>(
-      rate_topic_, rclcpp::QoS(10),
+      rate_topic_, latched(),
       [this](const UInt16::ConstSharedPtr msg) {onRate(msg);});
+    stream_sub_ = create_subscription<Bool>(
+      stream_topic_, latched(),
+      [this](const Bool::ConstSharedPtr msg) {onStream(msg);});
     if (stats_period > 0.0) {
       stats_timer_ = create_wall_timer(
         std::chrono::duration<double>(stats_period), [this] {logStats();});
     }
     last_stats_time_ = std::chrono::steady_clock::now();
     RCLCPP_INFO(
-      get_logger(), "waiting for %s before the Pico is streamed", rate_topic_.c_str());
+      get_logger(), "waiting for %s and %s before the Pico is streamed",
+      rate_topic_.c_str(), stream_topic_.c_str());
     worker_ = std::thread([this] {run();});
   }
 
@@ -78,6 +91,7 @@ public:
     if (worker_.joinable()) {
       worker_.join();
     }
+    stopStream();
   }
 
 private:
@@ -91,6 +105,13 @@ private:
     }
     rate_hz_.store(msg->data);
     rate_fresh_.store(true);
+  }
+
+  void onStream(const Bool::ConstSharedPtr & msg)
+  {
+    stream_on_.store(msg->data);
+    stream_seen_.store(true);
+    stream_fresh_.store(true);
   }
 
   void run()
@@ -107,10 +128,19 @@ private:
           continue;
         }
         open_ = true;
+        streaming_ = false;
         buffer_.clear();
+        if (rate_hz_.load() != 0) {
+          rate_fresh_.store(true);
+        }
+        if (stream_seen_.load()) {
+          stream_fresh_.store(true);
+          replay_stream_ = true;
+        }
         RCLCPP_INFO(get_logger(), "opened %s", port_path_.c_str());
       }
       sendRate();
+      sendStream();
       std::string error;
       const auto got = port_.read(buffer_, static_cast<int>(kReadWait.count()), error);
       if (got == SerialPort::Read::Down || got == SerialPort::Read::Failed) {
@@ -133,7 +163,7 @@ private:
       }
     }
     open_ = false;
-    port_.close();
+    stopStream();
   }
 
   void sendRate()
@@ -152,16 +182,46 @@ private:
       return;
     }
     ++rates_sent_;
-    if (streaming_) {
+    RCLCPP_INFO(get_logger(), "Pico RATE %u", hz);
+  }
+
+  void sendStream()
+  {
+    if (!stream_fresh_.exchange(false)) {
       return;
     }
-    if (!port_.write("STREAM ON\n", error)) {
-      rate_fresh_.store(true);
+    if (rate_hz_.load() == 0) {
+      stream_fresh_.store(true);
+      return;
+    }
+    const bool on = stream_on_.load();
+    const bool replay = replay_stream_;
+    replay_stream_ = false;
+    if (on == streaming_ && !replay) {
+      return;
+    }
+    std::string error;
+    const char * line = on ? "STREAM ON\n" : "STREAM OFF\n";
+    if (!port_.write(line, error)) {
+      stream_fresh_.store(true);
+      replay_stream_ = replay;
       RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 5000, "%s", error.c_str());
       return;
     }
-    streaming_ = true;
-    RCLCPP_INFO(get_logger(), "Pico streaming at %u Hz", hz);
+    streaming_ = on;
+    RCLCPP_INFO(get_logger(), "Pico STREAM %s", on ? "ON" : "OFF");
+  }
+
+  void stopStream()
+  {
+    if (!port_.isOpen() || !streaming_) {
+      port_.close();
+      return;
+    }
+    std::string error;
+    port_.write("STREAM OFF\n", error);
+    streaming_ = false;
+    port_.close();
   }
 
   void handleLine(const std::string & line)
@@ -278,6 +338,7 @@ private:
 
   std::string port_path_;
   std::string rate_topic_;
+  std::string stream_topic_;
   std::string imu_frame_;
   std::string range_frame_;
   std::string lidar_frame_;
@@ -289,7 +350,11 @@ private:
   std::atomic<bool> open_{false};
   std::atomic<unsigned> rate_hz_{0};
   std::atomic<bool> rate_fresh_{false};
+  std::atomic<bool> stream_on_{false};
+  std::atomic<bool> stream_seen_{false};
+  std::atomic<bool> stream_fresh_{false};
   bool streaming_ = false;
+  bool replay_stream_ = false;
   std::string buffer_;
   Revolution revolution_;
 
@@ -307,6 +372,7 @@ private:
   rclcpp::Publisher<Range>::SharedPtr range_pub_;
   rclcpp::Publisher<LaserScan>::SharedPtr scan_pub_;
   rclcpp::Subscription<UInt16>::SharedPtr rate_sub_;
+  rclcpp::Subscription<Bool>::SharedPtr stream_sub_;
   rclcpp::TimerBase::SharedPtr stats_timer_;
   std::thread worker_;
 };
