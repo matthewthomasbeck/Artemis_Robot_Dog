@@ -27,25 +27,31 @@ Below are are my ideas for what each pipeline for a component of the robot would
 
 ### initialization/setup
 
-1. 
+1. Set up detailed logging system.
+2. Initialize NCS2 with dummy shape; if failure, log error and shut down system.
+3. Initialize cameras; if any falures, log error and shut down system.
+4. Initialize connections with Pico and CANAble; if any failures, log error and shut down system.
+5. Initialize socket connection with gateway.
+6. SLOWLY raise the quadruped to standing position.
 
 ### pico sensor data collection
 
-1. 
+1. Collect data from sensors at 'RATE' rate in artemis.yaml onboard the pico in firmware/.
+2. Publish data to the raspberrypi onboard/ system.
+3. Update and store all most recent data in some kind of data structure that way it is available for any other pipeline to use whenever necessary.
 
 ### raspberrypi camera data collection
 
 * send frames from cameras to gateway/
 
-1. 
-2. 
-3. 
-4. 
+1. Read latest frames from realsense, thermal, and IR cameras.
+2. Store latest mjpeg frame for any other process to use incase other processes loop more quickly. 
+3. Transmit latest frames to gateway/.
 
 ### raspberrypi EDULITE05 data collection
 
 1. Read as often as possible each current encoded position for each actuator from CANAble publisher.
-2. Update some dictionary or equivalent of x12 EDULITE actuator joint positions.
+2. Update some dictionary or equivalent of x12 EDULITE actuator joint positions so they are available for any other pipeline to use whenever necessary.
 
 ### inference
 
@@ -67,6 +73,14 @@ Below are are my ideas for what each pipeline for a component of the robot would
 2. Read current dictionary or the like for EDULITE05 joint positions, IMU data, etc. 
 3. Update dedicated commanded movement vector queue for gait model as well as general command queue.
 4. Send commands and data to gateway for respective end destination.
+
+### health checks and failure avoidance
+
+A. If raspberrypi temp getting too hot, immediately SLOWLY move the dog to neutral standing position, throttle all processes, and send error code to gateway/ and log.
+B. If raspberrypi temp dangerously hot, immediately SLOWLY move the dog to down position, kill all processes, and send error code to gateway/ and log.
+C. If raspberrypi voltage too low, send error code to gateway/ and log.
+D. If raspberrypi loses connection to gateway, immediately SLOWLY move the dog to neutral position and keep retrying the connection.
+E. If any sensor begins failing, immediately SLOWLY move the dog to down position and send error code to gateway/ and log.
 
 
 
