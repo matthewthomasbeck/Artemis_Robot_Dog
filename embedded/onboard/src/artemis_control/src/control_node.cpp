@@ -57,9 +57,18 @@ public:
     stream_topic_ = declare_parameter("pico_stream_topic", std::string("/artemis/pico/stream"));
 
     loadConfig();
+    hardware_testing_ = config_.mode != "run";
+    fsm_.setHardwareTesting(hardware_testing_);
+    health_.setHardwareTesting(hardware_testing_);
+    gait_.setHardwareTesting(hardware_testing_);
 
     rate_pub_ = create_publisher<UInt16>(rate_topic_, latched());
     stream_pub_ = create_publisher<Bool>(stream_topic_, latched());
+    observation_pub_ = create_publisher<Float32MultiArray>(
+      "/artemis/observation", rclcpp::SensorDataQoS());
+    ncs2_pub_ = create_publisher<Float32MultiArray>(
+      "/artemis/ncs2/input", rclcpp::SensorDataQoS());
+    joint_pub_ = create_publisher<JointState>("/artemis/joint_command", rclcpp::QoS(10));
 
     const auto sensor_qos = rclcpp::SensorDataQoS();
     imu_sub_ = create_subscription<Imu>(
@@ -134,12 +143,50 @@ private:
     health_.check(state_, fsm_);
     fsm_.tick(state_, commands_.latest());
     gait_.tick(state_, commands_.latest(), fsm_.mode(), observation_);
+    if (gait_.publishObservation()) {
+      publishObservation();
+    }
+    if (gait_.publishNcs2()) {
+      publishNcs2();
+    }
+    if (gait_.publishJoints()) {
+      publishJoints();
+    }
+  }
+
+  void publishObservation()
+  {
+    Float32MultiArray msg;
+    const auto & data = observation_.data();
+    msg.data.assign(data.begin(), data.end());
+    observation_pub_->publish(msg);
+  }
+
+  void publishNcs2()
+  {
+    Float32MultiArray msg;
+    const auto & data = observation_.data();
+    msg.data.assign(data.begin(), data.end());
+    ncs2_pub_->publish(msg);
+  }
+
+  void publishJoints()
+  {
+    JointState msg;
+    msg.header.stamp = now();
+    const auto & targets = gait_.jointTargets();
+    for (int i = 0; i < kJointCount; ++i) {
+      msg.name.emplace_back(kJointNames[static_cast<size_t>(i)]);
+      msg.position.push_back(targets[static_cast<size_t>(i)]);
+    }
+    joint_pub_->publish(msg);
   }
 
   std::string config_path_;
   std::string rate_topic_;
   std::string stream_topic_;
   RobotConfig config_;
+  bool hardware_testing_ = true;
 
   RobotState state_;
   CommandQueue commands_;
@@ -150,6 +197,9 @@ private:
 
   rclcpp::Publisher<UInt16>::SharedPtr rate_pub_;
   rclcpp::Publisher<Bool>::SharedPtr stream_pub_;
+  rclcpp::Publisher<Float32MultiArray>::SharedPtr observation_pub_;
+  rclcpp::Publisher<Float32MultiArray>::SharedPtr ncs2_pub_;
+  rclcpp::Publisher<JointState>::SharedPtr joint_pub_;
   rclcpp::Subscription<Imu>::SharedPtr imu_sub_;
   rclcpp::Subscription<Float64MultiArray>::SharedPtr feet_sub_;
   rclcpp::Subscription<Range>::SharedPtr range_sub_;

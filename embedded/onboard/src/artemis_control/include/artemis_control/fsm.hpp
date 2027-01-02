@@ -20,6 +20,7 @@ enum class Mode
 class Fsm
 {
 public:
+  void setHardwareTesting(bool on);
   void tick(const RobotState & state, const Command & command);
   Mode mode() const;
   void enterIdle();
@@ -31,6 +32,7 @@ public:
 
 private:
   Mode mode_ = Mode::Idle;
+  bool hardware_testing_ = true;
 };
 
 }  // namespace artemis_control

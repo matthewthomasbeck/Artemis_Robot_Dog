@@ -3,7 +3,7 @@
 <package format="3">
   <name>artemis_control</name>
   <version>0.1.0</version>
-  <description>Onboard control node. Publishes the Pico clock and STREAM ON or STREAM OFF. The 50 Hz state machine is scaffolded with empty functions.</description>
+  <description>Onboard control node. Publishes the Pico clock, STREAM ON or STREAM OFF, and the 50 Hz observation. hardware_testing leaves the motors uncommanded.</description>
   <maintainer email="matthewthomasbeck@gmail.com">matthewthomasbeck</maintainer>
   <license>TODO</license>
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <mutex>
 #include <string>
 
 namespace artemis_control
@@ -19,6 +20,10 @@ class CommandQueue
 public:
   void onCommand(const Command & command);
   Command latest() const;
+
+private:
+  mutable std::mutex mutex_;
+  Command latest_;
 };
 
 }  // namespace artemis_control
