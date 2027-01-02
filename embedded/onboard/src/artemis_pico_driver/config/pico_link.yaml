@@ -1,8 +1,9 @@
 pico_link:
   ros__parameters:
     port: /dev/ttyACM0
-    # control publishes this. The node forwards it as "RATE <hz>" and does not pick a rate.
+    # control publishes these. The node forwards RATE and STREAM ON or STREAM OFF.
     rate_topic: /artemis/pico/rate
+    stream_topic: /artemis/pico/stream
     imu_frame: imu_link
     range_frame: tfluna_link
     lidar_frame: lidar_link

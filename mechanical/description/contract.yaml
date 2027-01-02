@@ -24,7 +24,7 @@ topics:
 rates:
   control_hz: 50
   joint_state_hz: 100
-  snap_hz: 50
+  snap_hz: 100
   ads_sps: 128
   thermal_hz: 8
   depth_hz: 30

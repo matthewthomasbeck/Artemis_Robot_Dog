@@ -21,6 +21,69 @@ Regardless, I am begining to think that given the scope of commands, that there 
 
 
 
+## pipelines
+
+Below are are my ideas for what each pipeline for a component of the robot would look like:
+
+### initialization/setup
+
+1. Set up detailed logging system.
+2. Initialize NCS2 with dummy shape; if failure, log error and shut down system.
+3. Initialize cameras; if any falures, log error and shut down system.
+4. Initialize connections with Pico and CANAble; if any failures, log error and shut down system.
+5. Initialize socket connection with gateway.
+6. SLOWLY raise the quadruped to standing position.
+
+### pico sensor data collection
+
+1. Collect data from sensors at 'RATE' rate in artemis.yaml onboard the pico in firmware/.
+2. Publish data to the raspberrypi onboard/ system.
+3. Update and store all most recent data in some kind of data structure that way it is available for any other pipeline to use whenever necessary.
+
+### raspberrypi camera data collection
+
+* send frames from cameras to gateway/
+
+1. Read latest frames from realsense, thermal, and IR cameras.
+2. Store latest mjpeg frame for any other process to use incase other processes loop more quickly. 
+3. Transmit latest frames to gateway/.
+
+### raspberrypi EDULITE05 data collection
+
+1. Read as often as possible each current encoded position for each actuator from CANAble publisher.
+2. Update some dictionary or equivalent of x12 EDULITE actuator joint positions so they are available for any other pipeline to use whenever necessary.
+
+### inference
+
+1. Read sensor data from pico and realsense + current encoded actuator positions from raspberrypi.
+2. Dumb down camera data from the realsense if applicable.
+3. Take latest saved commanded movement vector from dedicated commanded movement vector queue (put there by the command listening/sending pipeline).
+4. Normalize and optimize data for SB3 PPO gait model and publish tensors to the NCS2 subscriber.
+5. Take output tensor from NCS2 publisher and command joints by taking commanded movements and placing in actuator movement queue.
+
+### movement
+
+1. Read joint movement queue and command actuators to move to positions if <joint>_IN_MOTION = False, else wait until <joint>_IN_MOTION = False.
+2. Set some boolean <joint>_IN_MOTION = True when moving respective joint.
+3. When <joint> has reached required position in joint movement queue where commanded position == encoded position, update that actuator's <joint>_IN_MOTION to False.
+
+### command/data listening/sending
+
+1. Listen for commands from gateway/ socket from off-robot inference from inference/ (separate from gait model) as well as commands from the cloud/backend/ from the cloud/frontend/.
+2. Read current dictionary or the like for EDULITE05 joint positions, IMU data, etc. 
+3. Update dedicated commanded movement vector queue for gait model as well as general command queue.
+4. Send commands and data to gateway for respective end destination.
+
+### health checks and failure avoidance
+
+A. If raspberrypi temp getting too hot, immediately SLOWLY move the dog to neutral standing position, throttle all processes, and send error code to gateway/ and log.
+B. If raspberrypi temp dangerously hot, immediately SLOWLY move the dog to down position, kill all processes, and send error code to gateway/ and log.
+C. If raspberrypi voltage too low, send error code to gateway/ and log.
+D. If raspberrypi loses connection to gateway, immediately SLOWLY move the dog to neutral position and keep retrying the connection.
+E. If any sensor begins failing, immediately SLOWLY move the dog to down position and send error code to gateway/ and log.
+
+
+
 ## fusion
 
 Camera fusion is an operator view. It lines up the B003503 picture, the MLX90640 thermal frame, and, when the toggle asks for it, the D430 depth frame. The website turns that view on, and it can shift or distort one camera against another, because the mounts and the fields of view do not match perfectly.

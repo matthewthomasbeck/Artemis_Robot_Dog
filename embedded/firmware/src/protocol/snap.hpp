@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-// One line per round, at snap_period_ms (20 ms, 50 Hz).
+// One line per round, at snap_period_ms (10 ms, 100 Hz).
 // SNAP <ms> <seq> <ax_g> <ay_g> <az_g> <gx_dps> <gy_dps> <gz_dps> <temp_c>
 //      <v0> <v1> <v2> <v3> <mask> <dist_cm> <strength> <tfl_temp_c>
 // LDP <ms> <94 hex chars> is a separate line. The lidar is a stream.

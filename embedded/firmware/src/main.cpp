@@ -8,14 +8,14 @@
 // The Pi chooses the clock. embedded/onboard sends `RATE <hz>` from its
 // config (`RATE 60` checks and transmits every device 60 times a second).
 // Until a RATE arrives, the clock is the highest native_hz in the table.
-// `RATE AUTO` returns to that fallback. cfg::snap_period_ms is the policy's
-// 50 Hz figure for the Pi to send; it is not this fallback.
+// `RATE AUTO` returns to that fallback. cfg::snap_period_ms is the 100 Hz
+// SNAP figure for the Pi to send; it is not this fallback.
 //
 // UART rows are drained on every pass. The hardware FIFO is 32 bytes, and a
 // slow RATE would overflow it if those sensors were only touched on the tick.
 // The ADS1115 is drained on every pass too: one read finishes one foot, and
-// that conversion takes about 8 ms, so a 50 Hz SNAP tick cannot keep each
-// foot at 32 Hz. The IMU is read when the clock fires. A new sensor is a
+// that conversion takes about 8 ms, so the SNAP tick is not the foot clock.
+// The IMU is read when the clock fires. A new sensor is a
 // poll function and a row. A sensor with its own line also sets emit; the
 // others share SNAP.
 //

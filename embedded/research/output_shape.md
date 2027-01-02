@@ -4,7 +4,7 @@ This note is the first pass at what the gait model on the Intel NCS2 hands to th
 
 The motor is a closed-loop module. The host names a target. The driver board inside the EduLite runs FOC and holds that target. The NCS2 therefore emits joint targets. PWM, phase current, and the CAN bytes stay below that layer.
 
-Sources: `electrical/components/edulite05/specifications.md`, `electrical/components/edulite05/manual.pdf`, the EduLite record in `input_shape-sensors.md`, `mechanical/description/contract.yaml`, and `artemis_edulite_driver`.
+Sources: `electrical/components/edulite05/specifications.md`, `electrical/components/edulite05/manual.pdf`, `devices.md`, `mechanical/description/contract.yaml`, and `artemis_edulite_driver`.
 
 ## what the motor is
 
@@ -59,7 +59,7 @@ The id carries motor id, fault bits, and mode: 0 reset, 1 calibration, 2 run.
 
 The EL05 manual type-2 scales are angle ±4π, velocity ±50 rad/s, torque ±6 N·m. The sample code in the same manual uses P ±12.57 rad, V ±50 rad/s, T ±5.5 N·m for the type-1 pack.
 
-`input_shape-sensors.md` records the driver decode: angle ±4π, velocity ±88 rad/s, torque ±34 N·m. Those two spans are in `kVelocityFullScale` and `kTorqueFullScale`. They match a larger RobStride motor. On an EL05 they stretch the published `/artemis/joint_states` velocity and effort. Position decode already uses ±4π, so joint position is on the EL05 scale. The gait observation reads position and velocity, so the velocity scale has to match the motor before that observation is trusted.
+The EduLite driver decode is angle ±4π, velocity ±88 rad/s, torque ±34 N·m. Those two spans are in `kVelocityFullScale` and `kTorqueFullScale`. They match a larger RobStride motor. On an EL05 they stretch the published `/artemis/joint_states` velocity and effort. Position decode already uses ±4π, so joint position is on the EL05 scale. The gait observation reads position and velocity, so the velocity scale has to match the motor before that observation is trusted.
 
 The sensors note also records that `/artemis/joint_states` omits a joint until its first feedback frame. The observation tensor still wants 12 positions and 12 velocities.
 
