@@ -39,7 +39,7 @@ The Pico reboots itself after the copy, `RPI-RP2` disappears, and `/dev/ttyACM0`
 
 Boot brings up every row in the device table, then prints `artemis pico 0.1.0`, the current `RATE`, and `STATUS`. The run loop is then Idle or Streaming. Both phases keep each sensor's latest sample. Streaming also transmits those samples on the clock. A device that produced nothing new is sent again from that saved sample.
 
-The Pi chooses the clock. `pico_link` writes `RATE <hz>` from `/artemis/pico/rate`. The contract figure is 50 Hz, so the running command is `RATE 50`. Until a `RATE` arrives, the clock is the highest native rate in the table, which is the LD19 packet rate. `RATE AUTO` returns to that fallback.
+The Pi chooses the clock. `pico_link` writes `RATE <hz>` from `/artemis/pico/rate`. The contract figure is 100 Hz, so the running command is `RATE 100`. Until a `RATE` arrives, the clock is the highest native rate in the table, which is the LD19 packet rate. `RATE AUTO` returns to that fallback.
 
 UART rows are drained on every pass. The hardware FIFO is 32 bytes, and a slow `RATE` would overflow it if those sensors were only touched on the tick. The ADS1115 is drained on every pass too: one read finishes one foot, and that conversion takes about 8 ms, so a 50 Hz `SNAP` tick cannot keep each foot at 32 Hz. The IMU is read when the clock fires.
 

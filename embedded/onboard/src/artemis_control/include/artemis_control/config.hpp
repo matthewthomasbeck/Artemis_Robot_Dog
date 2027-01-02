@@ -8,7 +8,7 @@ namespace artemis_control
 // Robot-level values from embedded/onboard/config/artemis.yaml.
 struct RobotConfig
 {
-  unsigned pico_rate_hz = 50;
+  unsigned pico_rate_hz = 100;
   bool pico_stream = true;
   unsigned rate_hz = 50;
   std::string mode = "hardware_testing";

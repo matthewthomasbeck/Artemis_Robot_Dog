@@ -33,7 +33,7 @@ Facts for the boards, sensors, and actuators that `onboard/` and `firmware/` run
 
 | Pi sends | Pico does |
 |---|---|
-| `RATE <hz>` | Sets the SNAP clock, 1 to 2000. Contract value is 50 |
+| `RATE <hz>` | Sets the SNAP clock, 1 to 2000. Contract value is 100 |
 | `STREAM ON` | Prints `SNAP` and `LDP` |
 | `STREAM OFF` | Stops those lines |
 | `PING` `STATUS` `INIT` | Check and restart sensors |

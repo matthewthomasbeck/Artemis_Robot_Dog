@@ -1,11 +1,25 @@
+#include <chrono>
 #include <stdexcept>
 #include <string>
 
 #include <rclcpp/rclcpp.hpp>
+#include <sensor_msgs/msg/image.hpp>
+#include <sensor_msgs/msg/imu.hpp>
+#include <sensor_msgs/msg/joint_state.hpp>
+#include <sensor_msgs/msg/laser_scan.hpp>
+#include <sensor_msgs/msg/range.hpp>
 #include <std_msgs/msg/bool.hpp>
+#include <std_msgs/msg/float32_multi_array.hpp>
+#include <std_msgs/msg/float64_multi_array.hpp>
 #include <std_msgs/msg/u_int16.hpp>
 
+#include "artemis_control/command.hpp"
 #include "artemis_control/config.hpp"
+#include "artemis_control/fsm.hpp"
+#include "artemis_control/gait.hpp"
+#include "artemis_control/health.hpp"
+#include "artemis_control/observation.hpp"
+#include "artemis_control/robot_state.hpp"
 
 namespace artemis_control
 {
@@ -13,7 +27,14 @@ namespace artemis_control
 namespace
 {
 
+using sensor_msgs::msg::Image;
+using sensor_msgs::msg::Imu;
+using sensor_msgs::msg::JointState;
+using sensor_msgs::msg::LaserScan;
+using sensor_msgs::msg::Range;
 using std_msgs::msg::Bool;
+using std_msgs::msg::Float32MultiArray;
+using std_msgs::msg::Float64MultiArray;
 using std_msgs::msg::UInt16;
 
 rclcpp::QoS latched()
@@ -23,9 +44,8 @@ rclcpp::QoS latched()
 
 }  // namespace
 
-// Reads artemis.yaml and publishes the Pico clock plus STREAM ON or STREAM OFF.
-// pico_link forwards those topics as USB serial lines. STREAM OFF on shutdown
-// is the software stop.
+// ROS wiring for the 50 Hz control loop. Drivers keep their own rates.
+// Tick order: snapshot, health, fsm, gait. Bodies live in those files.
 class ControlNode : public rclcpp::Node
 {
 public:
@@ -41,12 +61,43 @@ public:
     rate_pub_ = create_publisher<UInt16>(rate_topic_, latched());
     stream_pub_ = create_publisher<Bool>(stream_topic_, latched());
 
+    const auto sensor_qos = rclcpp::SensorDataQoS();
+    imu_sub_ = create_subscription<Imu>(
+      "/artemis/imu", sensor_qos,
+      [this](const Imu::ConstSharedPtr msg) {state_.onImu(*msg);});
+    feet_sub_ = create_subscription<Float64MultiArray>(
+      "/artemis/feet", sensor_qos,
+      [this](const Float64MultiArray::ConstSharedPtr msg) {state_.onFeet(*msg);});
+    range_sub_ = create_subscription<Range>(
+      "/artemis/range", sensor_qos,
+      [this](const Range::ConstSharedPtr msg) {state_.onRange(*msg);});
+    scan_sub_ = create_subscription<LaserScan>(
+      "/artemis/scan", sensor_qos,
+      [this](const LaserScan::ConstSharedPtr msg) {state_.onScan(*msg);});
+    joints_sub_ = create_subscription<JointState>(
+      "/artemis/joint_states", sensor_qos,
+      [this](const JointState::ConstSharedPtr msg) {state_.onJointStates(*msg);});
+    depth_sub_ = create_subscription<Image>(
+      "/artemis/depth/image", sensor_qos,
+      [this](const Image::ConstSharedPtr msg) {state_.onDepth(*msg);});
+    thermal_sub_ = create_subscription<Image>(
+      "/artemis/thermal/image", sensor_qos,
+      [this](const Image::ConstSharedPtr msg) {state_.onThermal(*msg);});
+    ncs2_sub_ = create_subscription<Float32MultiArray>(
+      "/artemis/ncs2/output", sensor_qos,
+      [this](const Float32MultiArray::ConstSharedPtr msg) {state_.onNcs2Output(*msg);});
+
     publishPicoRate();
     publishPicoStream(config_.pico_stream);
 
+    const auto period = std::chrono::duration<double>(1.0 / static_cast<double>(config_.rate_hz));
+    tick_timer_ = create_wall_timer(
+      std::chrono::duration_cast<std::chrono::nanoseconds>(period), [this] {tick();});
+
     RCLCPP_INFO(
-      get_logger(), "Pico RATE %u, STREAM %s",
-      config_.pico_rate_hz, config_.pico_stream ? "ON" : "OFF");
+      get_logger(), "mode %s, control %u Hz, Pico RATE %u, STREAM %s",
+      config_.mode.c_str(), config_.rate_hz, config_.pico_rate_hz,
+      config_.pico_stream ? "ON" : "OFF");
   }
 
   ~ControlNode() override
@@ -77,13 +128,37 @@ private:
     stream_pub_->publish(msg);
   }
 
+  void tick()
+  {
+    state_.snapshot();
+    health_.check(state_, fsm_);
+    fsm_.tick(state_, commands_.latest());
+    gait_.tick(state_, commands_.latest(), fsm_.mode(), observation_);
+  }
+
   std::string config_path_;
   std::string rate_topic_;
   std::string stream_topic_;
   RobotConfig config_;
 
+  RobotState state_;
+  CommandQueue commands_;
+  Observation observation_;
+  Fsm fsm_;
+  Gait gait_;
+  Health health_;
+
   rclcpp::Publisher<UInt16>::SharedPtr rate_pub_;
   rclcpp::Publisher<Bool>::SharedPtr stream_pub_;
+  rclcpp::Subscription<Imu>::SharedPtr imu_sub_;
+  rclcpp::Subscription<Float64MultiArray>::SharedPtr feet_sub_;
+  rclcpp::Subscription<Range>::SharedPtr range_sub_;
+  rclcpp::Subscription<LaserScan>::SharedPtr scan_sub_;
+  rclcpp::Subscription<JointState>::SharedPtr joints_sub_;
+  rclcpp::Subscription<Image>::SharedPtr depth_sub_;
+  rclcpp::Subscription<Image>::SharedPtr thermal_sub_;
+  rclcpp::Subscription<Float32MultiArray>::SharedPtr ncs2_sub_;
+  rclcpp::TimerBase::SharedPtr tick_timer_;
 };
 
 }  // namespace artemis_control

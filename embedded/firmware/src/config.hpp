@@ -25,7 +25,7 @@ constexpr int tfluna_tx_pin = -1;
 constexpr unsigned tfluna_rx_pin = 9;  // physical 12, UART1
 constexpr unsigned tfluna_baud = 115200;
 
-constexpr unsigned snap_period_ms = 20;  // 50 Hz, the policy snapshot
+constexpr unsigned snap_period_ms = 10;  // 100 Hz SNAP clock until the Pi sends RATE
 constexpr unsigned watchdog_ms = 500;
 constexpr char version[] = "0.1.0";
 
